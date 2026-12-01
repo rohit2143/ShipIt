@@ -3,7 +3,8 @@ import type {
   GitHubConnection, 
   GitHubRepositoriesListResponse, 
   GitHubConnectedRepository, 
-  GitHubBranch 
+  GitHubBranch,
+  GitHubInstallationCallbackRequest
 } from '../types/github';
 
 export const githubApi = {
@@ -15,6 +16,23 @@ export const githubApi = {
   getInstallUrl: async (): Promise<{ installUrl: string; state: string }> => {
     const response = await apiClient.get<{ success: boolean; data: { installUrl: string; state: string } }>(
       '/github/connections/install-url'
+    );
+    return response.data.data;
+  },
+
+  handleInstallationCallback: async (
+    data: GitHubInstallationCallbackRequest
+  ): Promise<GitHubConnection> => {
+    const response = await apiClient.post<{ success: boolean; data: GitHubConnection }>(
+      '/github/connections/callback',
+      data
+    );
+    return response.data.data;
+  },
+
+  verifyConnection: async (connectionId: string): Promise<GitHubConnection> => {
+    const response = await apiClient.post<{ success: boolean; data: GitHubConnection }>(
+      `/github/connections/${connectionId}/verify`
     );
     return response.data.data;
   },

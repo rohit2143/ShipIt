@@ -8,6 +8,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { GitHubCallbackPage } from './pages/auth/GitHubCallbackPage';
 import { GoogleCallbackPage } from './pages/auth/GoogleCallbackPage';
+import { GitHubAppCallbackPage } from './pages/github/GitHubAppCallbackPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { DeploymentsPage } from './pages/DeploymentsPage';
 import { ContainersPage } from './pages/ContainersPage';
@@ -26,6 +27,16 @@ function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/auth/callback/github" element={<GitHubCallbackPage />} />
               <Route path="/auth/callback/google" element={<GoogleCallbackPage />} />
+
+              {/* GitHub App Installation Callback (Requires Authenticated User) */}
+              <Route
+                path="/github/callback"
+                element={
+                  <ProtectedRoute>
+                    <GitHubAppCallbackPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Protected Application Workspace */}
               <Route

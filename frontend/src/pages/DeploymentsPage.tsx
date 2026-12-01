@@ -58,6 +58,7 @@ export const DeploymentsPage: React.FC = () => {
   const [isLoadingDeployments, setIsLoadingDeployments] = useState(false);
   const [isTriggering, setIsTriggering] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED'>('ALL');
 
   // Terminal & SSE State
   const [logs, setLogs] = useState<DeploymentLogEntry[]>([]);
@@ -69,6 +70,7 @@ export const DeploymentsPage: React.FC = () => {
 
   // 1. Fetch deployments when active project changes
   useEffect(() => {
+    setStatusFilter('ALL');
     if (!activeProject) {
       setDeployments([]);
       setSelectedDeployment(null);
@@ -602,60 +604,113 @@ export const DeploymentsPage: React.FC = () => {
           </div>
 
           {/* Past Deployments History Shelf */}
-          {deployments.length > 1 && (
-            <Card className="p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-                <div className="flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#8B5CF6]" />
-                  <span>Deployment History ({deployments.length} runs)</span>
-                </div>
-                <span className="text-slate-500 font-mono text-[11px]">Click to inspect logs</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                {deployments.map((d) => {
-                  const isSelected = selectedDeployment?.id === d.id;
-                  return (
-                    <button
-                      key={d.id}
-                      onClick={() => setSelectedDeployment(d)}
-                      className={`p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/50 shadow-[0_0_15px_rgba(139,92,246,0.15)] ring-1 ring-[#8B5CF6]/30'
-                          : 'bg-[#080B14] border-[#252D46] hover:border-slate-600 hover:bg-[#111629]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-mono text-xs font-bold text-white">
-                          DEP-{d.id.substring(0, 8)}
-                        </span>
-                        <Badge
-                          variant={
-                            d.status === 'SUCCESS'
-                              ? 'success'
-                              : d.status === 'FAILED'
-                              ? 'danger'
-                              : d.status === 'CANCELLED'
-                              ? 'neutral'
-                              : 'blue'
-                          }
-                          size="xs"
+          {deployments.length > 0 && (() => {
+            const runningStatuses = new Set(['QUEUED', 'CLONING', 'DETECTING', 'BUILDING', 'STARTING', 'HEALTH_CHECKING']);
+            const matchesFilter = (status: string) => {
+              if (statusFilter === 'ALL') return true;
+              if (statusFilter === 'RUNNING') return runningStatuses.has(status);
+              return status === statusFilter;
+            };
+            const filteredDeployments = deployments.filter((d) => matchesFilter(d.status));
+            const filterTabs: Array<{ key: 'ALL' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED'; label: string; count: number }> = [
+              { key: 'ALL', label: 'All', count: deployments.length },
+              { key: 'RUNNING', label: 'Running', count: deployments.filter((d) => runningStatuses.has(d.status)).length },
+              { key: 'SUCCESS', label: 'Success', count: deployments.filter((d) => d.status === 'SUCCESS').length },
+              { key: 'FAILED', label: 'Failed', count: deployments.filter((d) => d.status === 'FAILED').length },
+              { key: 'CANCELLED', label: 'Cancelled', count: deployments.filter((d) => d.status === 'CANCELLED').length },
+            ];
+
+            return (
+              <Card className="p-4 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-slate-300">
+                  <div className="flex items-center gap-2">
+                    <History className="w-4 h-4 text-[#8B5CF6]" />
+                    <span>Deployment History ({filteredDeployments.length} runs)</span>
+                  </div>
+
+                  {/* Status Filter Pill Bar */}
+                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter deployments by status">
+                    {filterTabs.map((tab) => {
+                      const active = statusFilter === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setStatusFilter(tab.key)}
+                          className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
+                            active
+                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6] shadow-[0_0_12px_rgba(139,92,246,0.35)]'
+                              : 'bg-[#080B14] text-slate-400 border-[#252D46] hover:border-slate-500 hover:text-slate-200'
+                          }`}
                         >
-                          {d.status}
-                        </Badge>
-                      </div>
-                      <p className="text-[11px] text-slate-400 font-mono truncate">
-                        {d.commitBranch || d.branch || 'main'}
-                        {d.commitSha ? ` • ${d.commitSha.substring(0, 7)}` : ''}
-                      </p>
-                      <span className="text-[10px] text-slate-500 font-mono mt-1 block">
-                        {d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
+                          <span>{tab.label}</span>
+                          <span
+                            className={`text-[10px] font-mono px-1.5 rounded-full ${
+                              active ? 'bg-white/20 text-white' : 'bg-[#171E34] text-slate-400'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {filteredDeployments.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-500 font-mono border border-dashed border-[#252D46] rounded-xl bg-[#080B14]/60">
+                    No {statusFilter.toLowerCase()} deployments found for this project.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    {filteredDeployments.map((d) => {
+                      const isSelected = selectedDeployment?.id === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          onClick={() => setSelectedDeployment(d)}
+                          className={`p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/50 shadow-[0_0_15px_rgba(139,92,246,0.15)] ring-1 ring-[#8B5CF6]/30'
+                              : 'bg-[#080B14] border-[#252D46] hover:border-slate-600 hover:bg-[#111629]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="font-mono text-xs font-bold text-white">
+                              DEP-{d.id.substring(0, 8)}
+                            </span>
+                            <Badge
+                              variant={
+                                d.status === 'SUCCESS'
+                                  ? 'success'
+                                  : d.status === 'FAILED'
+                                  ? 'danger'
+                                  : d.status === 'CANCELLED'
+                                  ? 'neutral'
+                                  : 'blue'
+                              }
+                              size="xs"
+                            >
+                              {d.status}
+                            </Badge>
+                          </div>
+                          <p className="text-[11px] text-slate-400 font-mono truncate">
+                            {d.commitBranch || d.branch || 'main'}
+                            {d.commitSha ? ` • ${d.commitSha.substring(0, 7)}` : ''}
+                          </p>
+                          <span className="text-[10px] text-slate-500 font-mono mt-1 block">
+                            {d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
         </div>
       )}
     </div>

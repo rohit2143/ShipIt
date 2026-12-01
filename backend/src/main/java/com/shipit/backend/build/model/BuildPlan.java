@@ -25,6 +25,9 @@ public class BuildPlan {
     private String dockerfilePath;
     private boolean customDockerfile;
     private String buildCommand;
+    private String startCommand;
+    private String nodePackageManager;
+    private String outputDirectory;
     private int port;
     private String imageTag;
     private String jdkImage;

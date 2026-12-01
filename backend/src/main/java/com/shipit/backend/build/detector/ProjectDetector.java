@@ -11,10 +11,13 @@ import com.shipit.backend.project.entity.Project;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,8 +33,10 @@ public class ProjectDetector {
     private static final Pattern PROPERTIES_PORT_PATTERN = Pattern.compile("^\\s*server\\.port\\s*=\\s*(\\d+)", Pattern.MULTILINE);
     private static final Pattern YAML_PORT_PATTERN = Pattern.compile("(?:server\\s*:\\s*\\n(?:\\s+.*\\n)*)?\\s+port\\s*:\\s*(\\d+)", Pattern.MULTILINE);
     private static final Pattern DOCKERFILE_EXPOSE_PATTERN = Pattern.compile("^\\s*EXPOSE\\s+(\\d+)", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
+    private static final List<String> NODE_SERVER_PACKAGES = List.of("express", "fastify", "koa", "hono", "@nestjs/core");
 
     private final BuildProperties buildProperties;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * Inspects the workspace and constructs an actionable BuildPlan for the deployment.
@@ -104,14 +109,139 @@ public class ProjectDetector {
                     .build();
         }
 
-        // 3. Unsupported project layout
-        String errorMsg = String.format("Unsupported project layout: no pom.xml or Dockerfile detected in %s",
+        // 3. Check for Node.js / MERN project (package.json)
+        Path packageJsonPath = appRoot.resolve("package.json");
+        if (Files.exists(packageJsonPath) && Files.isRegularFile(packageJsonPath)) {
+            return detectNodeProject(appRoot, packageJsonPath, project, deployment, logBuffer);
+        }
+
+        // 4. Unsupported project layout
+        String errorMsg = String.format("Unsupported project layout: no Dockerfile, pom.xml, or package.json detected in %s",
                 project.getRootDirectory() != null ? project.getRootDirectory() : "/");
         log.warn("Deployment {} failed detection: {}", deployment.getId(), errorMsg);
         if (logBuffer != null) {
             logBuffer.append(LogSource.STDERR, errorMsg);
         }
         throw new BuildException(errorMsg, "UNSUPPORTED_PROJECT_TYPE");
+    }
+
+    private BuildPlan detectNodeProject(
+            Path appRoot,
+            Path packageJsonPath,
+            Project project,
+            Deployment deployment,
+            BuildLogBuffer logBuffer
+    ) {
+        JsonNode pkg;
+        try {
+            pkg = objectMapper.readTree(Files.readString(packageJsonPath));
+        } catch (Exception e) {
+            throw new BuildException("Failed to parse package.json: " + e.getMessage(), "INVALID_PACKAGE_JSON");
+        }
+
+        String packageManager = detectNodePackageManager(appRoot);
+        JsonNode scripts = pkg.path("scripts");
+        boolean hasServerDep = NODE_SERVER_PACKAGES.stream().anyMatch(dep -> hasNodeDependency(pkg, dep));
+        boolean isVite = hasNodeDependency(pkg, "vite");
+        boolean isCra = hasNodeDependency(pkg, "react-scripts");
+
+        String imageTag = generateImageTag(project, deployment);
+        int port = project.getPort() != null ? project.getPort() : 8080;
+        String generatedDockerfilePath = appRoot.resolve("Dockerfile.shipit").toAbsolutePath().toString();
+
+        if (!hasServerDep && (isVite || isCra)) {
+            String outputDir = isVite ? "dist" : "build";
+            String buildCmd = (project.getBuildCommand() != null && !project.getBuildCommand().isBlank())
+                    ? project.getBuildCommand().trim()
+                    : packageManager + " run build";
+
+            log.info("Detected static Node SPA ({}) for deployment {} at {}", outputDir, deployment.getId(), packageJsonPath);
+            if (logBuffer != null) {
+                logBuffer.append(LogSource.SYSTEM, String.format(
+                        "Detected React/Vite SPA project (package.json, package manager: %s, output: %s).",
+                        packageManager, outputDir));
+            }
+
+            return BuildPlan.builder()
+                    .projectId(project.getId())
+                    .deploymentId(deployment.getId())
+                    .projectType(ProjectType.NODE_STATIC_SPA)
+                    .rootDirectory(project.getRootDirectory())
+                    .dockerfilePath(generatedDockerfilePath)
+                    .customDockerfile(false)
+                    .buildCommand(buildCmd)
+                    .nodePackageManager(packageManager)
+                    .outputDirectory(outputDir)
+                    .port(port)
+                    .imageTag(imageTag)
+                    .build();
+        }
+
+        String buildCmd = null;
+        if (project.getBuildCommand() != null && !project.getBuildCommand().isBlank()) {
+            buildCmd = project.getBuildCommand().trim();
+        } else if (scripts.has("build") && !scripts.path("build").asString("").isBlank()) {
+            buildCmd = packageManager + " run build";
+        }
+
+        String startCmd = resolveNodeStartCommand(appRoot, pkg, scripts, project.getStartCommand(), packageManager);
+
+        log.info("Detected Node.js / Express project for deployment {} at {}", deployment.getId(), packageJsonPath);
+        if (logBuffer != null) {
+            logBuffer.append(LogSource.SYSTEM, String.format(
+                    "Detected Node.js / Express project (package.json, package manager: %s, start: %s).",
+                    packageManager, startCmd));
+        }
+
+        return BuildPlan.builder()
+                .projectId(project.getId())
+                .deploymentId(deployment.getId())
+                .projectType(ProjectType.NODE_EXPRESS)
+                .rootDirectory(project.getRootDirectory())
+                .dockerfilePath(generatedDockerfilePath)
+                .customDockerfile(false)
+                .buildCommand(buildCmd)
+                .startCommand(startCmd)
+                .nodePackageManager(packageManager)
+                .port(port)
+                .imageTag(imageTag)
+                .build();
+    }
+
+    private String detectNodePackageManager(Path appRoot) {
+        if (Files.exists(appRoot.resolve("pnpm-lock.yaml"))) {
+            return "pnpm";
+        }
+        if (Files.exists(appRoot.resolve("yarn.lock"))) {
+            return "yarn";
+        }
+        return "npm";
+    }
+
+    private boolean hasNodeDependency(JsonNode pkg, String dependencyName) {
+        return pkg.path("dependencies").has(dependencyName) || pkg.path("devDependencies").has(dependencyName);
+    }
+
+    private String resolveNodeStartCommand(
+            Path appRoot,
+            JsonNode pkg,
+            JsonNode scripts,
+            String configuredStartCommand,
+            String packageManager
+    ) {
+        if (configuredStartCommand != null && !configuredStartCommand.isBlank()) {
+            return configuredStartCommand.trim();
+        }
+        if (scripts.has("start") && !scripts.path("start").asString("").isBlank()) {
+            return packageManager + " start";
+        }
+        if (pkg.has("main") && !pkg.path("main").asString("").isBlank()) {
+            return "node " + pkg.path("main").asString("").trim();
+        }
+        if (Files.exists(appRoot.resolve("server.js"))) {
+            return "node server.js";
+        }
+        return "node index.js";
     }
 
     /**

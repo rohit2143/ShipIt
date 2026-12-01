@@ -101,6 +101,8 @@ class BuildPlanTest {
     @DisplayName("ProjectType enum has expected values")
     void testProjectTypeEnum() {
         assertThat(ProjectType.valueOf("MAVEN_SPRING_BOOT")).isEqualTo(ProjectType.MAVEN_SPRING_BOOT);
+        assertThat(ProjectType.valueOf("NODE_EXPRESS")).isEqualTo(ProjectType.NODE_EXPRESS);
+        assertThat(ProjectType.valueOf("NODE_STATIC_SPA")).isEqualTo(ProjectType.NODE_STATIC_SPA);
         assertThat(ProjectType.valueOf("DOCKERFILE_CUSTOM")).isEqualTo(ProjectType.DOCKERFILE_CUSTOM);
         assertThat(ProjectType.valueOf("UNKNOWN")).isEqualTo(ProjectType.UNKNOWN);
     }
