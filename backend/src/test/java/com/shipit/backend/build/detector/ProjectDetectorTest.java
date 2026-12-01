@@ -220,6 +220,120 @@ class ProjectDetectorTest {
     }
 
     @Test
+    @DisplayName("detect recognizes Node.js / Express project from package.json")
+    void testDetect_NodeExpressProject() throws IOException {
+        Files.writeString(tempDir.resolve("package.json"), """
+                {
+                  "name": "mern-api",
+                  "dependencies": {
+                    "express": "^4.19.2",
+                    "mongoose": "^8.0.0"
+                  },
+                  "scripts": {
+                    "start": "node server.js"
+                  }
+                }
+                """);
+
+        BuildPlan plan = detector.detect(tempDir, deployment, logBuffer);
+
+        assertThat(plan.getProjectType()).isEqualTo(ProjectType.NODE_EXPRESS);
+        assertThat(plan.getNodePackageManager()).isEqualTo("npm");
+        assertThat(plan.getStartCommand()).isEqualTo("npm start");
+        assertThat(plan.getBuildCommand()).isNull();
+        assertThat(plan.getPort()).isEqualTo(8080);
+        assertThat(plan.getDockerfilePath()).endsWith("Dockerfile.shipit");
+        assertThat(plan.isValid()).isTrue();
+    }
+
+    @Test
+    @DisplayName("detect recognizes Node.js project with pnpm lockfile, build script, and main entry")
+    void testDetect_NodeExpressWithPnpmAndBuild() throws IOException {
+        Files.writeString(tempDir.resolve("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+        Files.writeString(tempDir.resolve("package.json"), """
+                {
+                  "name": "ts-api",
+                  "main": "dist/index.js",
+                  "dependencies": {
+                    "express": "^4.19.2"
+                  },
+                  "scripts": {
+                    "build": "tsc"
+                  }
+                }
+                """);
+
+        BuildPlan plan = detector.detect(tempDir, deployment, logBuffer);
+
+        assertThat(plan.getProjectType()).isEqualTo(ProjectType.NODE_EXPRESS);
+        assertThat(plan.getNodePackageManager()).isEqualTo("pnpm");
+        assertThat(plan.getBuildCommand()).isEqualTo("pnpm run build");
+        assertThat(plan.getStartCommand()).isEqualTo("node dist/index.js");
+    }
+
+    @Test
+    @DisplayName("detect recognizes Vite React SPA project")
+    void testDetect_NodeStaticSpa_Vite() throws IOException {
+        Files.writeString(tempDir.resolve("package.json"), """
+                {
+                  "name": "mern-client",
+                  "dependencies": {
+                    "react": "^19.0.0"
+                  },
+                  "devDependencies": {
+                    "vite": "^6.0.0"
+                  },
+                  "scripts": {
+                    "build": "vite build"
+                  }
+                }
+                """);
+
+        BuildPlan plan = detector.detect(tempDir, deployment, logBuffer);
+
+        assertThat(plan.getProjectType()).isEqualTo(ProjectType.NODE_STATIC_SPA);
+        assertThat(plan.getNodePackageManager()).isEqualTo("npm");
+        assertThat(plan.getBuildCommand()).isEqualTo("npm run build");
+        assertThat(plan.getOutputDirectory()).isEqualTo("dist");
+        assertThat(plan.isValid()).isTrue();
+    }
+
+    @Test
+    @DisplayName("detect recognizes Create React App SPA with yarn.lock")
+    void testDetect_NodeStaticSpa_CRA_Yarn() throws IOException {
+        Files.writeString(tempDir.resolve("yarn.lock"), "# yarn lockfile v1\n");
+        Files.writeString(tempDir.resolve("package.json"), """
+                {
+                  "name": "cra-client",
+                  "dependencies": {
+                    "react": "^18.2.0",
+                    "react-scripts": "5.0.1"
+                  },
+                  "scripts": {
+                    "build": "react-scripts build"
+                  }
+                }
+                """);
+
+        BuildPlan plan = detector.detect(tempDir, deployment, logBuffer);
+
+        assertThat(plan.getProjectType()).isEqualTo(ProjectType.NODE_STATIC_SPA);
+        assertThat(plan.getNodePackageManager()).isEqualTo("yarn");
+        assertThat(plan.getBuildCommand()).isEqualTo("yarn run build");
+        assertThat(plan.getOutputDirectory()).isEqualTo("build");
+    }
+
+    @Test
+    @DisplayName("detect throws BuildException for invalid package.json")
+    void testDetect_InvalidPackageJson() throws IOException {
+        Files.writeString(tempDir.resolve("package.json"), "{ invalid-json");
+
+        assertThatThrownBy(() -> detector.detect(tempDir, deployment, logBuffer))
+                .isInstanceOf(BuildException.class)
+                .hasMessageContaining("Failed to parse package.json");
+    }
+
+    @Test
     @DisplayName("detect throws BuildException for unsupported project layout")
     void testDetect_UnsupportedLayout() {
         // Empty directory - no pom.xml, no Dockerfile

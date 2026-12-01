@@ -123,6 +123,79 @@ class DockerfileGeneratorTest {
     }
 
     @Test
+    @DisplayName("generateDockerfile synthesizes Dockerfile for Node.js / Express backend")
+    void testGenerateNodeExpressDockerfile() throws IOException {
+        BuildPlan plan = BuildPlan.builder()
+                .projectId(UUID.randomUUID())
+                .deploymentId(UUID.randomUUID())
+                .projectType(ProjectType.NODE_EXPRESS)
+                .nodePackageManager("npm")
+                .startCommand("npm start")
+                .port(8080)
+                .imageTag("shipit/mern-api:tag")
+                .build();
+
+        Path generatedPath = generator.generateDockerfile(tempDir, plan, logBuffer);
+
+        assertThat(Files.exists(generatedPath)).isTrue();
+        String content = Files.readString(generatedPath);
+        assertThat(content).contains("FROM node:20-alpine");
+        assertThat(content).contains("COPY package.json package-lock.json* yarn.lock* pnpm-lock.yaml* ./");
+        assertThat(content).contains("npm ci --no-audit --no-fund || npm install --no-audit --no-fund");
+        assertThat(content).contains("USER shipituser");
+        assertThat(content).contains("ENV PORT=8080");
+        assertThat(content).contains("CMD [\"sh\", \"-c\", \"npm start\"]");
+    }
+
+    @Test
+    @DisplayName("generateDockerfile includes pnpm install and compile step for TypeScript Node backend")
+    void testGenerateNodeExpressWithBuildAndPnpm() throws IOException {
+        BuildPlan plan = BuildPlan.builder()
+                .projectId(UUID.randomUUID())
+                .deploymentId(UUID.randomUUID())
+                .projectType(ProjectType.NODE_EXPRESS)
+                .nodePackageManager("pnpm")
+                .buildCommand("pnpm run build")
+                .startCommand("node dist/index.js")
+                .port(5000)
+                .imageTag("shipit/ts-api:tag")
+                .build();
+
+        Path generatedPath = generator.generateDockerfile(tempDir, plan, logBuffer);
+
+        String content = Files.readString(generatedPath);
+        assertThat(content).contains("corepack enable && (pnpm install --frozen-lockfile || pnpm install)");
+        assertThat(content).contains("RUN pnpm run build");
+        assertThat(content).contains("EXPOSE 5000");
+        assertThat(content).contains("CMD [\"sh\", \"-c\", \"node dist/index.js\"]");
+    }
+
+    @Test
+    @DisplayName("generateDockerfile synthesizes multi-stage Nginx Dockerfile for React/Vite SPA")
+    void testGenerateNodeStaticSpaDockerfile() throws IOException {
+        BuildPlan plan = BuildPlan.builder()
+                .projectId(UUID.randomUUID())
+                .deploymentId(UUID.randomUUID())
+                .projectType(ProjectType.NODE_STATIC_SPA)
+                .nodePackageManager("npm")
+                .buildCommand("npm run build")
+                .outputDirectory("dist")
+                .port(8080)
+                .imageTag("shipit/mern-client:tag")
+                .build();
+
+        Path generatedPath = generator.generateDockerfile(tempDir, plan, logBuffer);
+
+        String content = Files.readString(generatedPath);
+        assertThat(content).contains("FROM node:20-alpine AS builder");
+        assertThat(content).contains("RUN npm run build");
+        assertThat(content).contains("FROM nginx:alpine AS runner");
+        assertThat(content).contains("try_files $uri $uri/ /index.html;");
+        assertThat(content).contains("COPY --from=builder /build/dist /usr/share/nginx/html");
+        assertThat(content).contains("EXPOSE 8080");
+    }
+
+    @Test
     @DisplayName("generateDockerfile throws BuildException for unsupported project type")
     void testUnsupportedProjectType() {
         BuildPlan plan = BuildPlan.builder()

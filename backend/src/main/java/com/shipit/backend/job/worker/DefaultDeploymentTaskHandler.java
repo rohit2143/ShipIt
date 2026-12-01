@@ -182,7 +182,9 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
             logBuffer.append(LogSource.SYSTEM, "Allocated host port: " + allocatedHostPort);
 
             Map<String, String> envVars = new HashMap<>(projectEnvVars);
-            int containerPort = (project != null && project.getPort() != null) ? project.getPort() : 8080;
+            int containerPort = buildPlan.getPort() > 0
+                    ? buildPlan.getPort()
+                    : ((project != null && project.getPort() != null) ? project.getPort() : 8080);
             envVars.put("PORT", String.valueOf(containerPort));
             envVars.put("SHIPIT_DEPLOYMENT_ID", deploymentId.toString());
             if (project != null && project.getId() != null) {
