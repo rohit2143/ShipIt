@@ -59,3 +59,9 @@ export interface ConnectRepositoryRequest {
   connectionId: string;
   githubRepoId: number;
 }
+
+export interface GitHubInstallationCallbackRequest {
+  installationId: number;
+  setupAction: string;
+  state: string;
+}

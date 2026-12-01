@@ -41,6 +41,7 @@ export const SettingsPage: React.FC = () => {
   // Project settings form state
   const [autoDeployEnabled, setAutoDeployEnabled] = useState(activeProject?.autoDeploy ?? true);
   const [deploymentBranch, setDeploymentBranch] = useState(activeProject?.deploymentBranch || 'main');
+  const [rootDirectory, setRootDirectory] = useState('/');
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -53,6 +54,9 @@ export const SettingsPage: React.FC = () => {
     if (activeProject) {
       setAutoDeployEnabled(activeProject.autoDeploy);
       setDeploymentBranch(activeProject.deploymentBranch || 'main');
+      projectsApi.getProject(activeProject.id)
+        .then((detail) => setRootDirectory(detail.rootDirectory || '/'))
+        .catch(() => setRootDirectory('/'));
     }
   }, [activeProject]);
 
@@ -98,6 +102,7 @@ export const SettingsPage: React.FC = () => {
       await projectsApi.updateProject(activeProject.id, {
         autoDeploy: autoDeployEnabled,
         deploymentBranch: deploymentBranch.trim() || 'main',
+        rootDirectory: rootDirectory.trim() || '/',
       });
       await refreshProjects();
       toast.success('Project configuration updated successfully.');
@@ -111,7 +116,8 @@ export const SettingsPage: React.FC = () => {
   const handleInstallGitHubApp = async () => {
     try {
       const { installUrl } = await githubApi.getInstallUrl();
-      window.open(installUrl, '_blank', 'noopener,noreferrer');
+      sessionStorage.setItem('shipit_github_install_return', window.location.pathname);
+      window.location.href = installUrl;
     } catch {
       toast.error('Failed to generate GitHub App installation URL.');
     }
@@ -246,6 +252,22 @@ export const SettingsPage: React.FC = () => {
                 />
                 <p className="text-[11px] text-slate-500 mt-1 font-mono">
                   Git branch monitored for push events and deployment executions.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-medium mb-1.5">
+                  Root Directory
+                </label>
+                <Input
+                  type="text"
+                  value={rootDirectory}
+                  onChange={(e) => setRootDirectory(e.target.value)}
+                  placeholder="/"
+                  mono={true}
+                />
+                <p className="text-[11px] text-slate-500 mt-1 font-mono">
+                  Subfolder containing Dockerfile, pom.xml, or package.json (e.g. backend, frontend, or /).
                 </p>
               </div>
 

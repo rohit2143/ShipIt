@@ -68,14 +68,23 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
     if (!isOpen) return;
 
     const loadConnections = async () => {
+      setError(null);
       try {
         const conns = await githubApi.getConnections();
         setConnections(conns);
         if (conns.length > 0) {
           setSelectedConnection(conns[0].id);
         }
-      } catch {
-        setError('Failed to load GitHub connections.');
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+          if (err.code === 'ECONNABORTED') {
+            setError('Request timed out while loading GitHub connections. Please try again.');
+          } else {
+            setError(err.response?.data?.message || err.response?.data?.error || 'Failed to load GitHub connections.');
+          }
+        } else {
+          setError('Failed to load GitHub connections.');
+        }
       }
     };
 
@@ -88,14 +97,28 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
     const loadRepos = async () => {
       setIsLoadingRepos(true);
       setError(null);
+      setRepositories([]);
+      setSelectedRepo(null);
       try {
         const resp = await githubApi.getInstallationRepositories(selectedConnection);
         setRepositories(resp.repositories);
         if (resp.repositories.length > 0) {
           handleSelectRepo(resp.repositories[0]);
         }
-      } catch {
-        setError('Could not fetch repositories for this GitHub App installation.');
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+          if (err.code === 'ECONNABORTED') {
+            setError('Timed out while fetching repositories from GitHub. Please try again.');
+          } else {
+            setError(
+              err.response?.data?.message ||
+                err.response?.data?.error ||
+                'Could not fetch repositories for this GitHub App installation.'
+            );
+          }
+        } else {
+          setError('Could not fetch repositories for this GitHub App installation.');
+        }
       } finally {
         setIsLoadingRepos(false);
       }
@@ -107,7 +130,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
   const handleConnectGitHubApp = async () => {
     try {
       const { installUrl } = await githubApi.getInstallUrl();
-      window.open(installUrl, '_blank');
+      sessionStorage.setItem('shipit_github_install_return', window.location.pathname);
+      window.location.href = installUrl;
     } catch {
       setError('Failed to generate GitHub App installation URL.');
     }
@@ -124,7 +148,22 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
     setError(null);
 
     try {
-      const connected = await githubApi.connectRepository(selectedConnection, selectedRepo.id);
+      const existingRepos = await githubApi.getConnectedRepositories();
+      let connected = existingRepos.find((r) => r.githubRepoId === selectedRepo.id);
+
+      if (!connected) {
+        try {
+          connected = await githubApi.connectRepository(selectedConnection, selectedRepo.id);
+        } catch (connectErr: unknown) {
+          if (axios.isAxiosError(connectErr) && connectErr.response?.status === 409) {
+            const refreshedRepos = await githubApi.getConnectedRepositories();
+            connected = refreshedRepos.find((r) => r.githubRepoId === selectedRepo.id);
+          }
+          if (!connected) {
+            throw connectErr;
+          }
+        }
+      }
 
       const newProject = await projectsApi.createProject({
         repositoryId: connected.id,

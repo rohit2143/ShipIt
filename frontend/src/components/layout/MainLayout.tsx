@@ -45,7 +45,7 @@ export const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B14] text-slate-100 flex m-0 p-0 font-sans antialiased selection:bg-[#8B5CF6]/30 selection:text-purple-200 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#080B14] text-slate-100 flex m-0 p-0 font-sans antialiased selection:bg-[#8B5CF6]/30 selection:text-purple-200 relative overflow-x-clip">
       {/* Futuristic Background Atmospheric Lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-grid-pattern opacity-40" />
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
