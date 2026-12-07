@@ -4,6 +4,7 @@ import com.shipit.backend.auth.dto.AuthResponse;
 import com.shipit.backend.auth.dto.OAuthLoginRequest;
 import com.shipit.backend.auth.dto.TokenResponse;
 import com.shipit.backend.auth.service.OAuthService;
+import com.shipit.backend.common.exception.BadRequestException;
 import com.shipit.backend.common.exception.ConflictException;
 import com.shipit.backend.common.exception.GlobalExceptionHandler;
 import com.shipit.backend.user.dto.UserResponse;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -186,5 +188,31 @@ class OAuthControllerTest {
                 .andExpect(jsonPath("$.errors[*].field", hasItem("code")));
 
         verifyNoInteractions(oAuthService);
+    }
+
+    @Test
+    @DisplayName("Should return GitHub authorization URL when configured")
+    void shouldReturnGitHubAuthorizeUrl() throws Exception {
+        String expectedUrl = "https://github.com/login/oauth/authorize?client_id=gh-client-123&redirect_uri=http://localhost:5173/auth/callback/github&scope=read:user,user:email";
+        when(oAuthService.getGitHubAuthorizeUrl("http://localhost:5173/auth/callback/github"))
+                .thenReturn(expectedUrl);
+
+        mockMvc.perform(get("/api/v1/auth/oauth/github/url")
+                        .param("redirectUri", "http://localhost:5173/auth/callback/github"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.url").value(expectedUrl));
+    }
+
+    @Test
+    @DisplayName("Should return 400 when GitHub OAuth client ID is not configured")
+    void shouldReturnBadRequestWhenGitHubOAuthNotConfigured() throws Exception {
+        when(oAuthService.getGitHubAuthorizeUrl(null))
+                .thenThrow(new BadRequestException("GitHub OAuth is not configured on the server.", "GITHUB_OAUTH_NOT_CONFIGURED"));
+
+        mockMvc.perform(get("/api/v1/auth/oauth/github/url"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("GITHUB_OAUTH_NOT_CONFIGURED"));
     }
 }

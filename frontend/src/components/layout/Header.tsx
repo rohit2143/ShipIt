@@ -24,14 +24,14 @@ export const Header: React.FC<HeaderProps> = ({
   const projectName = activeProject?.name || 'All Projects';
 
   return (
-    <header className="border-b border-[#252D46] bg-[#0D1120]/80 sticky top-0 z-20 px-4 sm:px-6 py-3 flex items-center justify-between backdrop-blur-xl transition-colors">
+    <header className="border-b border-[#EED9C9] bg-[#FDF2E9]/90 sticky top-0 z-20 px-4 sm:px-6 py-3 flex items-center justify-between backdrop-blur-xl transition-colors">
       {/* Left: Mobile Toggle & Breadcrumbs */}
       <div className="flex items-center gap-3 min-w-0">
         {onMobileMenuToggle && (
           <button
             type="button"
             onClick={onMobileMenuToggle}
-            className="lg:hidden p-1.5 rounded-lg border border-[#252D46] text-slate-400 hover:text-slate-100 hover:bg-[#171E34] transition-colors cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg border border-[#ECD8C8] bg-white text-[#5C4B46] hover:text-[#1F1614] hover:bg-[#FFF8F2] transition-colors cursor-pointer"
             aria-label="Open navigation menu"
           >
             <Menu className="w-4 h-4" />
@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleSidebarCollapse}
-            className="hidden lg:flex p-1.5 rounded-lg border border-[#252D46] text-slate-400 hover:text-slate-100 hover:bg-[#171E34] transition-colors cursor-pointer"
+            className="hidden lg:flex p-1.5 rounded-lg border border-[#ECD8C8] bg-white text-[#5C4B46] hover:text-[#1F1614] hover:bg-[#FFF8F2] transition-colors cursor-pointer"
             title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -55,11 +55,11 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         <div className="flex items-center gap-2 text-xs truncate">
-          <span className="text-slate-400 font-mono text-[11px] hidden sm:inline">ShipIt</span>
-          <span className="text-slate-600 hidden sm:inline">/</span>
-          <span className="font-semibold text-slate-200 truncate">{projectName}</span>
-          <span className="text-slate-600">/</span>
-          <span className="text-purple-400 font-mono text-[11px] font-medium truncate">
+          <span className="text-[#7D6963] font-mono text-[11px] hidden sm:inline">ShipIt</span>
+          <span className="text-[#C7B0A2] hidden sm:inline">/</span>
+          <span className="font-semibold text-[#1F1614] truncate">{projectName}</span>
+          <span className="text-[#C7B0A2]">/</span>
+          <span className="text-[#C2410C] font-mono text-[11px] font-semibold truncate">
             {currentPageTitle}
           </span>
         </div>
@@ -70,13 +70,13 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="hidden md:flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl border border-[#252D46] bg-[#111629]/90 hover:border-purple-500/40 text-xs text-slate-400 hover:text-slate-200 transition-all cursor-pointer shadow-sm min-w-[220px]"
+          className="hidden md:flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl border border-[#ECD8C8] bg-white hover:border-[#C2410C]/45 text-xs text-[#7D6963] hover:text-[#1F1614] transition-all cursor-pointer shadow-xs min-w-[220px]"
         >
           <div className="flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-purple-400" />
+            <Search className="w-3.5 h-3.5 text-[#C2410C]" />
             <span className="text-[11px]">Quick actions & search...</span>
           </div>
-          <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#171E34] border border-[#252D46] text-[10px] font-mono text-slate-400">
+          <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FDF2E9] border border-[#ECD8C8] text-[10px] font-mono text-[#7D6963]">
             <Command className="w-2.5 h-2.5 mr-0.5" />
             <span>K</span>
           </div>
@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="md:hidden p-2 rounded-lg border border-[#252D46] text-slate-400 hover:text-purple-300 hover:bg-[#171E34] transition-colors cursor-pointer"
+            className="md:hidden p-2 rounded-lg border border-[#ECD8C8] bg-white text-[#5C4B46] hover:text-[#C2410C] hover:bg-[#FFF8F2] transition-colors cursor-pointer"
             title="Open command palette"
           >
             <Search className="w-4 h-4" />
@@ -99,10 +99,10 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Port Indicator */}
         {activeProject?.port && (
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#111629] border border-[#252D46] text-xs font-mono text-slate-300 shadow-sm">
-            <Activity className="w-3 h-3 text-emerald-400 animate-pulse" />
-            <span className="text-slate-400 text-[11px]">Port:</span>
-            <span className="text-purple-300 font-semibold">{activeProject.port}</span>
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#ECD8C8] text-xs font-mono text-[#433633] shadow-xs">
+            <Activity className="w-3 h-3 text-[#16A34A] animate-pulse" />
+            <span className="text-[#7D6963] text-[11px]">Port:</span>
+            <span className="text-[#C2410C] font-semibold">{activeProject.port}</span>
           </div>
         )}
 

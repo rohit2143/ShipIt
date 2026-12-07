@@ -45,13 +45,12 @@ export const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B14] text-slate-100 flex m-0 p-0 font-sans antialiased selection:bg-[#8B5CF6]/30 selection:text-purple-200 relative overflow-x-clip">
-      {/* Futuristic Background Atmospheric Lighting */}
+    <div className="min-h-screen bg-[#FDF2E9] text-[#1F1614] flex m-0 p-0 font-sans antialiased selection:bg-[#C2410C]/20 selection:text-[#9A3412] relative overflow-x-clip">
+      {/* Subtle Warm Ambient Pattern */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-grid-pattern opacity-40" />
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 left-1/4 w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-[140px] opacity-70" />
-        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] bg-blue-600/8 rounded-full blur-[140px] opacity-60" />
-        <div className="absolute -bottom-40 left-1/3 w-[600px] h-[600px] bg-cyan-600/5 rounded-full blur-[140px] opacity-50" />
+        <div className="absolute -top-40 left-1/4 w-[600px] h-[600px] bg-[#FDBA74]/15 rounded-full blur-[140px] opacity-70" />
+        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] bg-[#FB7185]/8 rounded-full blur-[140px] opacity-50" />
       </div>
 
       {/* Global Command Palette */}

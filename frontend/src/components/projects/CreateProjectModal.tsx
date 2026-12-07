@@ -179,6 +179,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
       onClose();
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
+        if (err.response?.status === 409) {
+          await refreshProjects();
+        }
         setError(err.response?.data?.message || err.response?.data?.error || 'Failed to create project.');
       } else {
         setError('An unexpected error occurred.');
@@ -194,7 +197,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <FolderGit2 className="w-4 h-4 text-purple-400" />
+          <FolderGit2 className="w-4 h-4 text-[#C2410C]" />
           <span>Create New Project</span>
         </div>
       }
@@ -203,17 +206,17 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
     >
       <div className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-[#B91C1C] text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {connections.length === 0 ? (
-          <div className="p-6 rounded-xl bg-[#080B14] border border-[#252D46] text-center space-y-3">
-            <Github className="w-8 h-8 text-slate-500 mx-auto" />
-            <h4 className="text-xs font-semibold text-slate-200">No GitHub App Installed</h4>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+          <div className="p-6 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] text-center space-y-3">
+            <Github className="w-8 h-8 text-[#7D6963] mx-auto" />
+            <h4 className="text-xs font-semibold text-[#1F1614]">No GitHub App Installed</h4>
+            <p className="text-xs text-[#7D6963] max-w-sm mx-auto">
               Install the ShipIt GitHub App to grant secure repository permissions.
             </p>
             <Button
@@ -229,13 +232,13 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             {/* Connection Selector */}
             <div>
-              <label className="block text-slate-300 font-medium mb-1.5">
+              <label className="block text-[#433633] font-medium mb-1.5">
                 GitHub Account / Organization
               </label>
               <select
                 value={selectedConnection}
                 onChange={(e) => setSelectedConnection(e.target.value)}
-                className="w-full p-2.5 rounded-lg border border-[#252D46] bg-[#080B14] text-slate-200 text-xs focus:outline-none focus:border-purple-500"
+                className="w-full p-2.5 rounded-lg border border-[#ECD8C8] bg-white text-[#1F1614] text-xs focus:outline-none focus:border-[#C2410C]"
               >
                 {connections.map((conn) => (
                   <option key={conn.id} value={conn.id}>
@@ -248,11 +251,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
             {/* Repository Selector */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-slate-300 font-medium">Select Repository</label>
+                <label className="text-[#433633] font-medium">Select Repository</label>
                 <button
                   type="button"
                   onClick={handleConnectGitHubApp}
-                  className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                  className="text-[11px] text-[#C2410C] hover:text-[#9A3412] flex items-center gap-1 font-medium cursor-pointer"
                 >
                   <span>Add More Repos</span>
                   <ExternalLink className="w-3 h-3" />
@@ -260,8 +263,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
               </div>
 
               {isLoadingRepos ? (
-                <div className="p-3 rounded-lg border border-[#252D46] bg-[#080B14] flex items-center justify-center gap-2 text-slate-400 text-xs">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-400" />
+                <div className="p-3 rounded-lg border border-[#ECD8C8] bg-[#FFF8F2] flex items-center justify-center gap-2 text-[#7D6963] text-xs">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C2410C]" />
                   <span>Loading repositories...</span>
                 </div>
               ) : (
@@ -271,7 +274,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
                     const found = repositories.find((r) => r.id === Number(e.target.value));
                     if (found) handleSelectRepo(found);
                   }}
-                  className="w-full p-2.5 rounded-lg border border-[#252D46] bg-[#080B14] text-slate-200 text-xs focus:outline-none focus:border-purple-500"
+                  className="w-full p-2.5 rounded-lg border border-[#ECD8C8] bg-white text-[#1F1614] text-xs focus:outline-none focus:border-[#C2410C]"
                 >
                   {repositories.map((repo) => (
                     <option key={repo.id} value={repo.id}>
@@ -302,7 +305,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
                 value={deploymentBranch}
                 onChange={(e) => setDeploymentBranch(e.target.value)}
                 placeholder="main"
-                leftIcon={<GitBranch className="w-3.5 h-3.5 text-slate-500" />}
+                leftIcon={<GitBranch className="w-3.5 h-3.5 text-[#7D6963]" />}
                 mono
                 list="branches-list"
               />
@@ -326,11 +329,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
             </div>
 
             {/* Auto-Deploy Toggle */}
-            <div className="p-3 rounded-xl bg-[#080B14] border border-[#252D46] flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex items-center justify-between">
               <div>
-                <div className="font-medium text-slate-200">Automatic Push-to-Deploy</div>
-                <div className="text-[11px] text-slate-400">
-                  Trigger automated container builds on GitHub pushes to <code className="text-purple-400 font-mono">{deploymentBranch || 'main'}</code>.
+                <div className="font-medium text-[#1F1614]">Automatic Push-to-Deploy</div>
+                <div className="text-[11px] text-[#7D6963]">
+                  Trigger automated container builds on GitHub pushes to <code className="text-[#C2410C] font-mono">{deploymentBranch || 'main'}</code>.
                 </div>
               </div>
               <input
@@ -338,12 +341,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
                 id="autoDeployModal"
                 checked={autoDeploy}
                 onChange={(e) => setAutoDeploy(e.target.checked)}
-                className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+                className="w-4 h-4 rounded accent-[#C2410C] cursor-pointer"
               />
             </div>
 
             {/* Footer Buttons */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#252D46]">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F3E3D6]">
               <Button
                 type="button"
                 variant="secondary"

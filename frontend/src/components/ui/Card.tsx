@@ -9,11 +9,11 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', children, ...props }, ref) => {
     const variants = {
-      default: 'bg-[#111629] border border-[#252D46] rounded-xl shadow-sm',
-      elevated: 'bg-[#171E34] border border-[#252D46] rounded-xl shadow-lg',
+      default: 'bg-white border border-[#ECD8C8] rounded-xl shadow-[0_1px_3px_rgba(78,26,53,0.04)]',
+      elevated: 'bg-[#FFF8F2] border border-[#E5C8B3] rounded-xl shadow-md',
       glass: 'glass-panel rounded-xl shadow-sm',
       interactive:
-        'bg-[#111629] border border-[#252D46] rounded-xl shadow-sm hover:border-purple-500/40 hover:shadow-[0_0_24px_-4px_rgba(139,92,246,0.15)] transition-all duration-200 cursor-pointer',
+        'bg-white border border-[#ECD8C8] rounded-xl shadow-[0_1px_3px_rgba(78,26,53,0.04)] hover:border-[#C2410C]/40 hover:shadow-[0_8px_24px_-6px_rgba(194,65,12,0.12)] transition-all duration-200 cursor-pointer',
     };
 
     return (
@@ -36,7 +36,7 @@ export const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={twMerge(clsx('flex flex-col space-y-1.5 p-5 pb-3 border-b border-[#252D46]', className))}
+    className={twMerge(clsx('flex flex-col space-y-1.5 p-5 pb-3 border-b border-[#F3E3D6]', className))}
     {...props}
   />
 ));
@@ -49,7 +49,7 @@ export const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={twMerge(
-      clsx('text-sm font-bold text-slate-100 tracking-tight flex items-center gap-2', className)
+      clsx('text-sm font-bold text-[#1F1614] tracking-tight flex items-center gap-2', className)
     )}
     {...props}
   />
@@ -62,7 +62,7 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={twMerge(clsx('text-xs text-slate-400 mt-0.5', className))}
+    className={twMerge(clsx('text-xs text-[#7D6963] mt-0.5', className))}
     {...props}
   />
 ));
@@ -83,7 +83,7 @@ export const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={twMerge(
-      clsx('flex items-center p-4 border-t border-[#252D46] bg-[#0D1120]/50 rounded-b-xl', className)
+      clsx('flex items-center p-4 border-t border-[#F3E3D6] bg-[#FFF8F2] rounded-b-xl', className)
     )}
     {...props}
   />

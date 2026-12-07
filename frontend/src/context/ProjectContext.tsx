@@ -3,10 +3,13 @@ import type { ProjectSummary } from '../types/project';
 import { projectsApi } from '../api/projects';
 import { useAuth } from './AuthContext';
 
+import axios from 'axios';
+
 interface ProjectContextType {
   projects: ProjectSummary[];
   activeProject: ProjectSummary | null;
   isLoading: boolean;
+  error: string | null;
   selectProject: (projectId: string) => void;
   refreshProjects: () => Promise<void>;
 }
@@ -17,11 +20,13 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { isAuthenticated } = useAuth();
 
   const refreshProjects = async () => {
     if (!isAuthenticated) return;
     setIsLoading(true);
+    setError(null);
     try {
       const list = await projectsApi.getProjects();
       const safeList = Array.isArray(list) ? list : [];
@@ -33,9 +38,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         return safeList.length > 0 ? safeList[0] : null;
       });
-    } catch {
-      setProjects([]);
-      setActiveProject(null);
+    } catch (err: unknown) {
+      const msg = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.response?.data?.error || err.message
+        : 'Failed to load projects from the backend.';
+      setError(msg || 'Failed to load projects from the backend.');
     } finally {
       setIsLoading(false);
     }
@@ -47,6 +54,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } else {
       setProjects([]);
       setActiveProject(null);
+      setError(null);
     }
   }, [isAuthenticated]);
 
@@ -63,6 +71,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         projects,
         activeProject,
         isLoading,
+        error,
         selectProject,
         refreshProjects,
       }}

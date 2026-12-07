@@ -21,7 +21,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     <div
       className={twMerge(
         clsx(
-          'animate-shimmer rounded-lg border border-[#252D46]/40',
+          'animate-shimmer rounded-lg border border-[#ECD8C8]/60',
           variants[variant],
           className
         )

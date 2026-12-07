@@ -239,29 +239,29 @@ export const EnvVarsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
-              <KeyRound className="w-3 h-3 text-[#A78BFA]" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#4E1A35]/10 text-[#4E1A35] border border-[#4E1A35]/20">
+              <KeyRound className="w-3 h-3 text-[#C2410C]" />
               Configuration Vault
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F1614] flex items-center gap-2">
             Environment Variables
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#5C4B46] mt-1">
             Manage configuration keys and cryptographic secrets injected into container environments during build and runtime.
           </p>
         </div>
 
         {projects.length > 1 && (
-          <div className="flex items-center gap-2 bg-[#111629] border border-[#252D46] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-            <FolderGit2 className="w-4 h-4 text-[#8B5CF6]" />
+          <div className="flex items-center gap-2 bg-white border border-[#ECD8C8] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <FolderGit2 className="w-4 h-4 text-[#C2410C]" />
             <select
               value={activeProject?.id || ''}
               onChange={(e) => selectProject(e.target.value)}
-              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-2"
+              className="bg-transparent text-[#1F1614] font-medium focus:outline-none cursor-pointer pr-2"
             >
               {projects.map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#0D1120] text-slate-200">
+                <option key={p.id} value={p.id} className="bg-white text-[#1F1614]">
                   {p.name}
                 </option>
               ))}
@@ -271,20 +271,20 @@ export const EnvVarsPage: React.FC = () => {
       </div>
 
       {/* Security Architecture Callout */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#171E34] via-[#111629] to-[#0D1120] border border-[#8B5CF6]/30 p-4 text-xs shadow-lg flex items-start gap-3.5 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-[#8B5CF6]/5 rounded-full blur-2xl pointer-events-none" />
-        <div className="p-2.5 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 shrink-0 shadow-inner">
-          <ShieldCheck className="w-5 h-5 text-[#A78BFA]" />
+      <div className="rounded-2xl bg-gradient-to-r from-[#FFFFFF] via-[#FFF8F2] to-[#FDF2E9] border border-[#ECD8C8] p-4 text-xs shadow-sm flex items-start gap-3.5 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-48 h-48 bg-[#C2410C]/5 rounded-full blur-2xl pointer-events-none" />
+        <div className="p-2.5 rounded-xl bg-[#4E1A35]/10 text-[#4E1A35] border border-[#4E1A35]/20 shrink-0">
+          <ShieldCheck className="w-5 h-5 text-[#4E1A35]" />
         </div>
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-sm">AES-256-GCM Cryptographic Protection</span>
+            <span className="font-bold text-[#1F1614] text-sm">AES-256-GCM Cryptographic Protection</span>
             <Badge variant="purple" size="xs">
               AAD Bound
             </Badge>
           </div>
-          <p className="text-slate-400 leading-relaxed text-[11px]">
-            Variables marked as <strong className="text-slate-200">Secret</strong> are encrypted at rest with AES-256-GCM using authenticated associated data bound to this project ID. Secret values are never exposed over the wire and remain masked (<code className="font-mono text-[#A78BFA]">••••••••••••••••</code>).
+          <p className="text-[#5C4B46] leading-relaxed text-[11px]">
+            Variables marked as <strong className="text-[#1F1614]">Secret</strong> are encrypted at rest with AES-256-GCM using authenticated associated data bound to this project ID. Secret values are never exposed over the wire and remain masked (<code className="font-mono text-[#4E1A35]">••••••••••••••••</code>).
           </p>
         </div>
       </div>
@@ -292,12 +292,12 @@ export const EnvVarsPage: React.FC = () => {
       {/* Main Content Area */}
       {!activeProject && !isProjectsLoading ? (
         <Card className="p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+          <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
             <FolderGit2 className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-white">No Project Selected</h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+            <h3 className="text-base font-semibold text-[#1F1614]">No Project Selected</h3>
+            <p className="text-xs text-[#5C4B46] max-w-sm mx-auto mt-1">
               Select or create a project to inspect and configure its environment variables, API tokens, and runtime secrets.
             </p>
           </div>
@@ -305,21 +305,21 @@ export const EnvVarsPage: React.FC = () => {
       ) : (
         <Card className="overflow-hidden">
           {/* Action Toolbar */}
-          <CardHeader className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-4 border-b border-[#252D46]">
+          <CardHeader className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-4 border-b border-[#F3E3D6]">
             {/* Search */}
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#7D6963] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search variables by key..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#080B14] border border-[#252D46] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-[#8B5CF6] font-mono transition-colors"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-[#ECD8C8] text-[#1F1614] placeholder:text-[#9B857D] focus:outline-none focus:border-[#C2410C] font-mono transition-colors"
               />
               {search && (
                 <button
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7D6963] hover:text-[#1F1614] text-xs"
                 >
                   ✕
                 </button>
@@ -347,7 +347,7 @@ export const EnvVarsPage: React.FC = () => {
                 }}
                 variant="secondary"
                 size="sm"
-                leftIcon={<UploadCloud className="w-3.5 h-3.5 text-[#A78BFA]" />}
+                leftIcon={<UploadCloud className="w-3.5 h-3.5 text-[#C2410C]" />}
               >
                 Import .env
               </Button>
@@ -373,14 +373,14 @@ export const EnvVarsPage: React.FC = () => {
               </div>
             ) : filteredVars.length === 0 ? (
               <div className="py-16 text-center space-y-4 px-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+                <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
                   <KeyRound className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-white">
+                  <h3 className="text-sm font-semibold text-[#1F1614]">
                     {search ? 'No matching variables found' : 'No Environment Variables Configured'}
                   </h3>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  <p className="text-xs text-[#5C4B46] max-w-sm mx-auto">
                     {search 
                       ? `No variables match "${search}". Try clearing your search.` 
                       : 'Add environment variables such as DATABASE_URL, PORT, or API credentials for your project container.'}
@@ -408,16 +408,16 @@ export const EnvVarsPage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-[#252D46]/60">
+              <div className="divide-y divide-[#F3E3D6]">
                 {filteredVars.map((item) => (
                   <div 
                     key={item.id}
-                    className="p-4 hover:bg-[#171E34]/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs group"
+                    className="p-4 hover:bg-[#FFF8F2] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs group"
                   >
                     {/* Left: Key & Value */}
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-white tracking-wide text-sm">
+                        <span className="font-mono font-bold text-[#1F1614] tracking-wide text-sm">
                           {item.key}
                         </span>
                         {item.isSecret ? (
@@ -433,11 +433,11 @@ export const EnvVarsPage: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 font-mono text-slate-400 text-[11px] truncate">
+                      <div className="flex items-center gap-2 font-mono text-[#5C4B46] text-[11px] truncate">
                         {item.isSecret ? (
-                          <span className="tracking-widest text-slate-500 font-mono">••••••••••••••••</span>
+                          <span className="tracking-widest text-[#9B857D] font-mono">••••••••••••••••</span>
                         ) : (
-                          <span className="text-slate-300 select-all font-mono">{item.value}</span>
+                          <span className="text-[#433633] select-all font-mono">{item.value}</span>
                         )}
                       </div>
                     </div>
@@ -452,9 +452,9 @@ export const EnvVarsPage: React.FC = () => {
                           title="Copy value"
                           leftIcon={
                             copiedKey === item.key ? (
-                              <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                              <Check className="w-3.5 h-3.5 text-[#15803D]" />
                             ) : (
-                              <Copy className="w-3.5 h-3.5 text-slate-400" />
+                              <Copy className="w-3.5 h-3.5 text-[#5C4B46]" />
                             )
                           }
                         >
@@ -467,7 +467,7 @@ export const EnvVarsPage: React.FC = () => {
                         size="xs"
                         onClick={() => openEditModal(item)}
                         title="Edit variable"
-                        leftIcon={<Edit2 className="w-3.5 h-3.5 text-slate-400" />}
+                        leftIcon={<Edit2 className="w-3.5 h-3.5 text-[#5C4B46]" />}
                       >
                         Edit
                       </Button>
@@ -476,10 +476,10 @@ export const EnvVarsPage: React.FC = () => {
                         onClick={() => handleDelete(item.key)}
                         disabled={deletingKey === item.key}
                         title="Delete variable"
-                        className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors disabled:opacity-50 cursor-pointer"
+                        className="p-1.5 rounded-lg hover:bg-[#FEE2E2] text-[#7D6963] hover:text-[#B91C1C] transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {deletingKey === item.key ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-400" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B91C1C]" />
                         ) : (
                           <Trash2 className="w-3.5 h-3.5" />
                         )}
@@ -502,7 +502,7 @@ export const EnvVarsPage: React.FC = () => {
       >
         <div className="space-y-4">
           {formError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-[#B91C1C] text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{formError}</span>
             </div>
@@ -510,8 +510,8 @@ export const EnvVarsPage: React.FC = () => {
 
           <form onSubmit={handleFormSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block text-slate-300 font-medium mb-1.5">
-                Variable Key <span className="text-rose-400">*</span>
+              <label className="block text-[#433633] font-medium mb-1.5">
+                Variable Key <span className="text-[#B91C1C]">*</span>
               </label>
               <Input
                 type="text"
@@ -522,14 +522,14 @@ export const EnvVarsPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, key: e.target.value.toUpperCase() })}
                 required
               />
-              <p className="text-[11px] text-slate-500 mt-1 font-mono">
+              <p className="text-[11px] text-[#7D6963] mt-1 font-mono">
                 Uppercase letters, numbers, and underscores only.
               </p>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-medium mb-1.5">
-                Variable Value <span className="text-rose-400">*</span>
+              <label className="block text-[#433633] font-medium mb-1.5">
+                Variable Value <span className="text-[#B91C1C]">*</span>
               </label>
               <textarea
                 placeholder={
@@ -540,15 +540,15 @@ export const EnvVarsPage: React.FC = () => {
                 value={formData.value}
                 onChange={(e) => setFormData({ ...formData, value: e.target.value })}
                 rows={3}
-                className="w-full p-2.5 rounded-lg bg-[#080B14] border border-[#252D46] text-white font-mono text-xs focus:outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/30 resize-none"
+                className="w-full p-2.5 rounded-lg bg-white border border-[#ECD8C8] text-[#1F1614] placeholder-[#9B857D] font-mono text-xs focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]/30 resize-none"
                 required={!isEditing || !formData.isSecret}
               />
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex items-center justify-between">
               <div>
-                <div className="font-semibold text-white">Encrypt as Secret</div>
-                <div className="text-[11px] text-slate-400">
+                <div className="font-semibold text-[#1F1614]">Encrypt as Secret</div>
+                <div className="text-[11px] text-[#5C4B46]">
                   AES-256-GCM encryption at rest; masked in the dashboard.
                 </div>
               </div>
@@ -556,11 +556,11 @@ export const EnvVarsPage: React.FC = () => {
                 type="checkbox"
                 checked={formData.isSecret}
                 onChange={(e) => setFormData({ ...formData, isSecret: e.target.checked })}
-                className="w-4 h-4 rounded accent-[#8B5CF6] cursor-pointer"
+                className="w-4 h-4 rounded accent-[#C2410C] cursor-pointer"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#252D46]">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#F3E3D6]">
               <Button
                 type="button"
                 variant="secondary"
@@ -590,12 +590,12 @@ export const EnvVarsPage: React.FC = () => {
         size="lg"
       >
         <div className="space-y-4">
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Paste your <code className="text-white font-mono bg-[#080B14] px-1.5 py-0.5 rounded border border-[#252D46]">.env</code> file content below. Lines with keys containing <code className="font-mono text-[#A78BFA]">SECRET</code>, <code className="font-mono text-[#A78BFA]">PASSWORD</code>, <code className="font-mono text-[#A78BFA]">TOKEN</code>, or <code className="font-mono text-[#A78BFA]">KEY</code> will automatically be encrypted as secrets.
+          <p className="text-xs text-[#5C4B46] leading-relaxed">
+            Paste your <code className="text-[#1F1614] font-mono bg-[#F5EBE2] px-1.5 py-0.5 rounded border border-[#ECD8C8]">.env</code> file content below. Lines with keys containing <code className="font-mono text-[#4E1A35] font-semibold">SECRET</code>, <code className="font-mono text-[#4E1A35] font-semibold">PASSWORD</code>, <code className="font-mono text-[#4E1A35] font-semibold">TOKEN</code>, or <code className="font-mono text-[#4E1A35] font-semibold">KEY</code> will automatically be encrypted as secrets.
           </p>
 
           {bulkError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs whitespace-pre-line flex items-start gap-2 font-mono">
+            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-[#B91C1C] text-xs whitespace-pre-line flex items-start gap-2 font-mono">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{bulkError}</span>
             </div>
@@ -608,12 +608,12 @@ export const EnvVarsPage: React.FC = () => {
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 rows={8}
-                className="w-full p-3 rounded-xl bg-[#080B14] border border-[#252D46] text-white font-mono text-xs focus:outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/30"
+                className="w-full p-3 rounded-xl bg-white border border-[#ECD8C8] text-[#1F1614] placeholder-[#9B857D] font-mono text-xs focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]/30"
                 required
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#252D46]">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#F3E3D6]">
               <Button
                 type="button"
                 variant="secondary"

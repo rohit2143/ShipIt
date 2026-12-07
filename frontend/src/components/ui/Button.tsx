@@ -29,19 +29,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080B14] disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FDF2E9] disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
 
     const variants = {
       primary:
-        'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-sm hover:shadow-[0_0_20px_-3px_rgba(139,92,246,0.4)] border border-purple-400/20 active:scale-[0.98]',
+        'bg-[#C2410C] hover:bg-[#9A3412] text-white shadow-sm hover:shadow-[0_4px_14px_-2px_rgba(194,65,12,0.35)] border border-[#B43A0A] active:scale-[0.98]',
       secondary:
-        'bg-[#111629]/90 hover:bg-[#171E34] text-slate-200 border border-[#252D46] hover:border-slate-600 active:scale-[0.98]',
+        'bg-white hover:bg-[#FFF8F2] text-[#2B1F1C] border border-[#ECD8C8] hover:border-[#DDBEA8] shadow-xs active:scale-[0.98]',
       outline:
-        'bg-transparent hover:bg-purple-500/10 text-purple-300 border border-purple-500/40 hover:border-purple-400 active:scale-[0.98]',
+        'bg-transparent hover:bg-[#C2410C]/10 text-[#9A3412] border border-[#C2410C]/40 hover:border-[#C2410C] active:scale-[0.98]',
       danger:
-        'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:border-rose-500/50 active:scale-[0.98]',
+        'bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] border border-[#FCA5A5] active:scale-[0.98]',
       ghost:
-        'bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 border border-transparent active:scale-[0.98]',
+        'bg-transparent hover:bg-[#F5E6DA] text-[#5C4B46] hover:text-[#1F1614] border border-transparent active:scale-[0.98]',
     };
 
     const sizes = {

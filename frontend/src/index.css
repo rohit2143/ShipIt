@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-shipit-bg: #080B14;
-  --color-shipit-bg-secondary: #0D1120;
-  --color-shipit-surface: #111629;
-  --color-shipit-surface-elevated: #171E34;
-  --color-shipit-border: #252D46;
-  --color-shipit-purple: #8B5CF6;
-  --color-shipit-violet: #A78BFA;
-  --color-shipit-purple-deep: #6D28D9;
-  --color-shipit-blue: #3B82F6;
-  --color-shipit-cyan: #06B6D4;
+  --color-shipit-bg: #FDF2E9;
+  --color-shipit-bg-secondary: #4E1A35;
+  --color-shipit-surface: #FFFFFF;
+  --color-shipit-surface-elevated: #FFF8F2;
+  --color-shipit-border: #ECD8C8;
+  --color-shipit-purple: #C2410C;
+  --color-shipit-violet: #9A3412;
+  --color-shipit-purple-deep: #4E1A35;
+  --color-shipit-blue: #2563EB;
+  --color-shipit-cyan: #0284C7;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #080B14;
-  color: #f1f5f9;
+  background-color: #FDF2E9;
+  color: #1F1614;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -36,72 +36,72 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(125, 105, 99, 0.28);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(125, 105, 99, 0.5);
 }
 
-/* Futuristic Ambient & Glass Utilities */
+/* Subtle Surface & Glass Utilities */
 .bg-grid-pattern {
   background-size: 32px 32px;
   background-image: 
-    linear-gradient(to right, rgba(37, 45, 70, 0.18) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 45, 70, 0.18) 1px, transparent 1px);
+    linear-gradient(to right, rgba(221, 190, 168, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(221, 190, 168, 0.16) 1px, transparent 1px);
 }
 
 .terminal-scanlines {
   background: linear-gradient(
-    rgba(8, 11, 20, 0) 50%, 
-    rgba(0, 0, 0, 0.3) 50%
+    rgba(24, 14, 20, 0) 50%, 
+    rgba(0, 0, 0, 0.18) 50%
   ), linear-gradient(
     90deg,
-    rgba(139, 92, 246, 0.02),
-    rgba(59, 130, 246, 0.02),
-    rgba(6, 182, 212, 0.02)
+    rgba(194, 65, 12, 0.03),
+    rgba(118, 53, 86, 0.03),
+    rgba(234, 88, 12, 0.02)
   );
   background-size: 100% 4px, 8px 100%;
 }
 
 .glass-panel {
-  background-color: rgba(17, 22, 41, 0.75);
+  background-color: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid #252D46;
+  border: 1px solid #ECD8C8;
 }
 
 .glass-panel-elevated {
-  background-color: rgba(23, 30, 52, 0.85);
+  background-color: rgba(255, 248, 242, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(139, 92, 246, 0.25);
-  box-shadow: 0 8px 32px -4px rgba(8, 11, 20, 0.6), 0 0 16px -2px rgba(139, 92, 246, 0.08);
+  border: 1px solid #E5C8B3;
+  box-shadow: 0 12px 32px -6px rgba(78, 26, 53, 0.1), 0 0 0 1px rgba(236, 216, 200, 0.5);
 }
 
 .glow-purple {
-  box-shadow: 0 0 20px -3px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 6px 20px -4px rgba(194, 65, 12, 0.28);
 }
 
 .glow-blue {
-  box-shadow: 0 0 20px -3px rgba(59, 130, 246, 0.35);
+  box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.2);
 }
 
 .glow-cyan {
-  box-shadow: 0 0 20px -3px rgba(6, 182, 212, 0.35);
+  box-shadow: 0 6px 20px -4px rgba(2, 132, 199, 0.2);
 }
 
 .glow-emerald {
-  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 6px 20px -4px rgba(22, 163, 74, 0.2);
 }
 
 .glow-rose {
-  box-shadow: 0 0 20px -3px rgba(239, 68, 68, 0.35);
+  box-shadow: 0 6px 20px -4px rgba(220, 38, 38, 0.2);
 }
 
 .glow-border-purple {
-  border-color: rgba(139, 92, 246, 0.5);
-  box-shadow: 0 0 12px -2px rgba(139, 92, 246, 0.25);
+  border-color: rgba(194, 65, 12, 0.45);
+  box-shadow: 0 0 12px -2px rgba(194, 65, 12, 0.16);
 }
 
 @keyframes pulse-subtle {
@@ -131,9 +131,9 @@ body {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(23, 30, 52, 0.8) 0%,
-    rgba(37, 45, 70, 0.6) 50%,
-    rgba(23, 30, 52, 0.8) 100%
+    rgba(245, 232, 220, 0.85) 0%,
+    rgba(255, 248, 242, 0.95) 50%,
+    rgba(245, 232, 220, 0.85) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 2s infinite ease-in-out;
