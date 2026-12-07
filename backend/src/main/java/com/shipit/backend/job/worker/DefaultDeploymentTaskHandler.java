@@ -12,20 +12,24 @@ import com.shipit.backend.build.service.DockerBuildService;
 import com.shipit.backend.build.service.GitCloneService;
 import com.shipit.backend.build.workspace.WorkspaceManager;
 import com.shipit.backend.container.config.ContainerProperties;
+import com.shipit.backend.container.exception.ContainerException;
 import com.shipit.backend.container.health.ContainerHealthChecker;
 import com.shipit.backend.container.model.ContainerConfig;
 import com.shipit.backend.container.port.PortAllocator;
 import com.shipit.backend.container.service.DockerContainerService;
 import com.shipit.backend.deployment.entity.Deployment;
 import com.shipit.backend.deployment.entity.DeploymentStatus;
+import com.shipit.backend.deployment.entity.DeploymentTrigger;
 import com.shipit.backend.deployment.repository.DeploymentRepository;
 import com.shipit.backend.deployment.service.DeploymentService;
 import com.shipit.backend.job.entity.DeploymentJob;
+import com.shipit.backend.job.entity.JobType;
 import com.shipit.backend.job.service.DeploymentJobService;
 import com.shipit.backend.log.entity.DeploymentStage;
 import com.shipit.backend.log.service.DeploymentLogService;
 import com.shipit.backend.project.entity.Project;
 import com.shipit.backend.project.service.ProjectEnvironmentVariableService;
+import com.shipit.backend.rollback.service.RollbackService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -60,6 +64,7 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
     private final ProjectEnvironmentVariableService projectEnvironmentVariableService;
     private final ContainerProperties containerProperties;
     private final DeploymentLogService deploymentLogService;
+    private final RollbackService rollbackService;
 
     @Override
     public void handleDeployment(DeploymentJob job) {
@@ -110,63 +115,82 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
                     }
                 }
         );
+        boolean isRollback = job.getType() == JobType.ROLLBACK
+                || deployment.getTrigger() == DeploymentTrigger.ROLLBACK;
         String commitRef = deployment.getCommitSha() != null ? deployment.getCommitSha() : deployment.getCommitBranch();
-        logBuffer.append(LogSource.SYSTEM, String.format("=== Starting build execution for deployment %s (%s) ===",
-                deploymentId, commitRef));
+        logBuffer.append(LogSource.SYSTEM, String.format("=== Starting %s execution for deployment %s (%s) ===",
+                isRollback ? "rollback" : "build", deploymentId, commitRef));
 
         Path workspaceRoot = null;
         Integer allocatedHostPort = null;
         String containerId = null;
 
         try {
-            // Step 1: CLONING
-            checkCancelled(deploymentId);
-            currentStage.set(DeploymentStage.CLONING);
-            deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.CLONING, null);
-            deployment.setProject(project);
-            deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.CLONING, "Repository cloning started");
-            jobService.recordHeartbeat(job.getId());
-            log.debug("Deployment {} entered CLONING", deploymentId);
-            logBuffer.append(LogSource.SYSTEM, "Cloning repository branch: " + deployment.getCommitBranch());
+            int defaultPort = (project != null && project.getPort() != null) ? project.getPort() : 8080;
+            int containerPort;
 
-            workspaceRoot = gitCloneService.cloneRepository(deployment, logBuffer);
-            jobService.recordHeartbeat(job.getId());
+            if (isRollback) {
+                String imageTag = deployment.getDockerImageTag();
+                if (imageTag == null || imageTag.isBlank() || !dockerContainerService.imageExists(imageTag)) {
+                    throw new ContainerException(
+                            "Preserved Docker image '" + imageTag + "' no longer exists on host daemon",
+                            "ROLLBACK_IMAGE_NOT_FOUND"
+                    );
+                }
+                logBuffer.append(LogSource.SYSTEM, "Skipping Git clone and Docker build; reusing preserved image: " + imageTag);
+                containerPort = dockerContainerService.detectImageExposedPort(imageTag, defaultPort);
+            } else {
+                // Step 1: CLONING
+                checkCancelled(deploymentId);
+                currentStage.set(DeploymentStage.CLONING);
+                deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.CLONING, null);
+                deployment.setProject(project);
+                deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.CLONING, "Repository cloning started");
+                jobService.recordHeartbeat(job.getId());
+                log.debug("Deployment {} entered CLONING", deploymentId);
+                logBuffer.append(LogSource.SYSTEM, "Cloning repository branch: " + deployment.getCommitBranch());
 
-            // Step 2: DETECTING
-            checkCancelled(deploymentId);
-            currentStage.set(DeploymentStage.DETECTING);
-            deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.DETECTING, null);
-            deployment.setProject(project);
-            deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.DETECTING, "Project detection started");
-            jobService.recordHeartbeat(job.getId());
-            log.debug("Deployment {} entered DETECTING", deploymentId);
-            logBuffer.append(LogSource.SYSTEM, "Detecting project layout and generating build specification...");
+                workspaceRoot = gitCloneService.cloneRepository(deployment, logBuffer);
+                jobService.recordHeartbeat(job.getId());
 
-            BuildPlan buildPlan = projectDetector.detect(workspaceRoot, deployment, logBuffer);
-            Path dockerfilePath = Path.of(buildPlan.getDockerfilePath());
-            Path appRoot = dockerfilePath.getParent() != null ? dockerfilePath.getParent() : workspaceRoot;
+                // Step 2: DETECTING
+                checkCancelled(deploymentId);
+                currentStage.set(DeploymentStage.DETECTING);
+                deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.DETECTING, null);
+                deployment.setProject(project);
+                deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.DETECTING, "Project detection started");
+                jobService.recordHeartbeat(job.getId());
+                log.debug("Deployment {} entered DETECTING", deploymentId);
+                logBuffer.append(LogSource.SYSTEM, "Detecting project layout and generating build specification...");
 
-            dockerfileGenerator.generateDockerfile(appRoot, buildPlan, logBuffer);
-            jobService.recordHeartbeat(job.getId());
+                BuildPlan buildPlan = projectDetector.detect(workspaceRoot, deployment, logBuffer);
+                Path dockerfilePath = Path.of(buildPlan.getDockerfilePath());
+                Path appRoot = dockerfilePath.getParent() != null ? dockerfilePath.getParent() : workspaceRoot;
 
-            // Step 3: BUILDING
-            checkCancelled(deploymentId);
-            currentStage.set(DeploymentStage.BUILDING);
-            deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.BUILDING, null);
-            deployment.setProject(project);
-            deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.BUILDING, "Container image build started");
-            jobService.recordHeartbeat(job.getId());
-            log.debug("Deployment {} entered BUILDING", deploymentId);
-            logBuffer.append(LogSource.SYSTEM, "Executing Docker container build...");
+                dockerfileGenerator.generateDockerfile(appRoot, buildPlan, logBuffer);
+                jobService.recordHeartbeat(job.getId());
 
-            BuildResult buildResult = dockerBuildService.buildImage(appRoot, buildPlan, logBuffer);
-            jobService.recordHeartbeat(job.getId());
+                // Step 3: BUILDING
+                checkCancelled(deploymentId);
+                currentStage.set(DeploymentStage.BUILDING);
+                deployment = deploymentService.transitionStatus(deploymentId, DeploymentStatus.BUILDING, null);
+                deployment.setProject(project);
+                deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.BUILDING, "Container image build started");
+                jobService.recordHeartbeat(job.getId());
+                log.debug("Deployment {} entered BUILDING", deploymentId);
+                logBuffer.append(LogSource.SYSTEM, "Executing Docker container build...");
 
-            deployment.setDockerImageTag(buildResult.getImageTag());
-            deployment = deploymentRepository.save(deployment);
-            deployment.setProject(project);
-            logBuffer.append(LogSource.SYSTEM, String.format("Successfully built image: %s (Duration: %ds)",
-                    buildResult.getImageTag(), buildResult.getDurationSeconds()));
+                BuildResult buildResult = dockerBuildService.buildImage(appRoot, buildPlan, logBuffer);
+                jobService.recordHeartbeat(job.getId());
+
+                deployment.setDockerImageTag(buildResult.getImageTag());
+                deployment = deploymentRepository.save(deployment);
+                deployment.setProject(project);
+                logBuffer.append(LogSource.SYSTEM, String.format("Successfully built image: %s (Duration: %ds)",
+                        buildResult.getImageTag(), buildResult.getDurationSeconds()));
+
+                containerPort = buildPlan.getPort() > 0 ? buildPlan.getPort() : defaultPort;
+            }
 
             // Step 4: STARTING
             checkCancelled(deploymentId);
@@ -182,9 +206,6 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
             logBuffer.append(LogSource.SYSTEM, "Allocated host port: " + allocatedHostPort);
 
             Map<String, String> envVars = new HashMap<>(projectEnvVars);
-            int containerPort = buildPlan.getPort() > 0
-                    ? buildPlan.getPort()
-                    : ((project != null && project.getPort() != null) ? project.getPort() : 8080);
             envVars.put("PORT", String.valueOf(containerPort));
             envVars.put("SHIPIT_DEPLOYMENT_ID", deploymentId.toString());
             if (project != null && project.getId() != null) {
@@ -249,18 +270,27 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
 
             // Clean up any older active containers for this project
             cleanupPreviousContainers(project, deploymentId);
+            if (isRollback) {
+                rollbackService.markRollbackSucceeded(deploymentId);
+            }
 
         } catch (DeploymentCancelledException e) {
             log.warn("Deployment {} execution halted: {}", deploymentId, e.getMessage());
             logBuffer.append(LogSource.SYSTEM, "Execution halted: " + e.getMessage());
             rollbackContainerAndPort(deploymentId, containerId, allocatedHostPort);
             deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.CANCELLED, e.getMessage());
+            if (isRollback) {
+                rollbackService.markRollbackFailed(deploymentId, e.getMessage());
+            }
         } catch (Exception e) {
             log.error("Deployment {} failed during execution: {}", deploymentId, e.getMessage(), e);
             logBuffer.append(LogSource.SYSTEM, "Execution failed: " + e.getMessage());
             rollbackContainerAndPort(deploymentId, containerId, allocatedHostPort);
             deploymentService.transitionStatus(deploymentId, DeploymentStatus.FAILED, e.getMessage());
             deploymentLogService.recordStatusChange(deploymentId, DeploymentStatus.FAILED, e.getMessage());
+            if (isRollback) {
+                rollbackService.markRollbackFailed(deploymentId, e.getMessage());
+            }
             throw e;
         } finally {
             try {
@@ -268,10 +298,12 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
             } catch (Exception ex) {
                 log.error("Failed to store build logs for deployment {}", deploymentId, ex);
             }
-            try {
-                workspaceManager.deleteWorkspace(deploymentId);
-            } catch (Exception ex) {
-                log.warn("Failed to delete scratch workspace for deployment {}: {}", deploymentId, ex.getMessage());
+            if (!isRollback) {
+                try {
+                    workspaceManager.deleteWorkspace(deploymentId);
+                } catch (Exception ex) {
+                    log.warn("Failed to delete scratch workspace for deployment {}: {}", deploymentId, ex.getMessage());
+                }
             }
         }
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Rocket, 
   RefreshCw, 
@@ -17,11 +17,20 @@ import {
   ChevronRight,
   Terminal as TerminalIcon,
   Copy,
-  Check
+  Check,
+  RotateCcw,
+  SkipForward
 } from 'lucide-react';
+import axios from 'axios';
 import { useProjects } from '../context/ProjectContext';
 import { deploymentsApi } from '../api/deployments';
-import type { Deployment, DeploymentLogEntry, DeploymentStatus } from '../types/deployment';
+import type {
+  Deployment,
+  DeploymentLogEntry,
+  DeploymentStatus,
+  RollbackCandidate,
+  RollbackHistoryEntry,
+} from '../types/deployment';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -47,7 +56,7 @@ const STAGE_ORDER: Record<string, number> = {
   SUCCESS: 6,
 };
 
-type StageVisualState = 'completed' | 'current' | 'failed' | 'cancelled' | 'pending';
+type StageVisualState = 'completed' | 'current' | 'failed' | 'cancelled' | 'skipped' | 'pending';
 
 const inferStopStageIndex = (deployment: Deployment): number => {
   const msg = (deployment.errorMessage || '').toLowerCase();
@@ -61,6 +70,10 @@ const inferStopStageIndex = (deployment: Deployment): number => {
 };
 
 const getStageStatus = (deployment: Deployment, idx: number): StageVisualState => {
+  if (deployment.trigger === 'ROLLBACK' && idx >= 1 && idx <= 3) {
+    return 'skipped';
+  }
+
   if (deployment.status === 'SUCCESS') return 'completed';
 
   if (deployment.status === 'FAILED') {
@@ -108,6 +121,9 @@ const StagePipelineBar: React.FC<{ deployment: Deployment; compact?: boolean }> 
       } else if (state === 'cancelled') {
         borderClass = 'border-[#ECD8C8] bg-[#F5EBE2] text-[#5C4B46]';
         icon = <XCircle className="w-3.5 h-3.5 text-[#7D6963] shrink-0" />;
+      } else if (state === 'skipped') {
+        borderClass = 'border-dashed border-[#ECD8C8] bg-[#FFF8F2]/60 text-[#9B857D]';
+        icon = <SkipForward className="w-3.5 h-3.5 text-[#9B857D] shrink-0" />;
       }
 
       return (
@@ -119,7 +135,9 @@ const StagePipelineBar: React.FC<{ deployment: Deployment; compact?: boolean }> 
             {icon}
             <span className="truncate">{s.label}</span>
           </span>
-          <span className="text-[11px] font-medium mt-1 truncate">{s.title}</span>
+          <span className="text-[11px] font-medium mt-1 truncate">
+            {state === 'skipped' ? 'Image Reused' : s.title}
+          </span>
         </div>
       );
     })}
@@ -136,6 +154,10 @@ export const DeploymentsPage: React.FC = () => {
   const [isTriggering, setIsTriggering] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED'>('ALL');
+  const [rollbackCandidates, setRollbackCandidates] = useState<RollbackCandidate[]>([]);
+  const [rollbackHistory, setRollbackHistory] = useState<RollbackHistoryEntry[]>([]);
+  const [isLoadingRollback, setIsLoadingRollback] = useState(false);
+  const [rollingBackTargetId, setRollingBackTargetId] = useState<string | null>(null);
 
   // Terminal & SSE State
   const [logs, setLogs] = useState<DeploymentLogEntry[]>([]);
@@ -145,12 +167,31 @@ export const DeploymentsPage: React.FC = () => {
   const [copiedLogs, setCopiedLogs] = useState(false);
   const terminalEndRef = useRef<HTMLDivElement | null>(null);
 
+  const loadRollbackData = useCallback(async (projectId: string) => {
+    setIsLoadingRollback(true);
+    try {
+      const [candidates, history] = await Promise.all([
+        deploymentsApi.getRollbackCandidates(projectId),
+        deploymentsApi.getRollbackHistory(projectId),
+      ]);
+      setRollbackCandidates(Array.isArray(candidates) ? candidates : []);
+      setRollbackHistory(Array.isArray(history) ? history : []);
+    } catch {
+      setRollbackCandidates([]);
+      setRollbackHistory([]);
+    } finally {
+      setIsLoadingRollback(false);
+    }
+  }, []);
+
   // 1. Fetch deployments when active project changes
   useEffect(() => {
     setStatusFilter('ALL');
     if (!activeProject) {
       setDeployments([]);
       setSelectedDeployment(null);
+      setRollbackCandidates([]);
+      setRollbackHistory([]);
       return;
     }
 
@@ -178,7 +219,8 @@ export const DeploymentsPage: React.FC = () => {
     };
 
     loadDeployments();
-  }, [activeProject?.id]);
+    loadRollbackData(activeProject.id);
+  }, [activeProject?.id, loadRollbackData]);
 
   // 2. Stream logs or load historical logs for the selected deployment
   useEffect(() => {
@@ -231,6 +273,9 @@ export const DeploymentsPage: React.FC = () => {
           prev.map((d) => d.id === selectedDeployment.id ? { ...d, status: finalStatus as DeploymentStatus } : d)
         );
         setSseState('COMPLETED');
+        if (activeProject) {
+          loadRollbackData(activeProject.id);
+        }
       },
       onError: () => {
         setSseState('DISCONNECTED');
@@ -296,6 +341,31 @@ export const DeploymentsPage: React.FC = () => {
       toast.success('Re-deployment enqueued successfully.');
     } catch {
       toast.error('Failed to retry deployment.');
+    }
+  };
+
+  // Handle Rollback to a Previous Successful Deployment
+  const handleRollback = async (targetDeploymentId: string) => {
+    if (!activeProject || rollingBackTargetId) return;
+    const shortId = targetDeploymentId.substring(0, 8);
+    if (!window.confirm(`Rollback ${activeProject.name} to DEP-${shortId} using its preserved Docker image?`)) {
+      return;
+    }
+
+    setRollingBackTargetId(targetDeploymentId);
+    try {
+      const rollbackDep = await deploymentsApi.rollbackToDeployment(targetDeploymentId);
+      setDeployments((prev) => [rollbackDep, ...prev]);
+      setSelectedDeployment(rollbackDep);
+      toast.success(`Rollback to DEP-${shortId} initiated.`);
+      await loadRollbackData(activeProject.id);
+    } catch (err: unknown) {
+      const msg = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.response?.data?.error
+        : null;
+      toast.error(msg || `Failed to rollback to DEP-${shortId}.`);
+    } finally {
+      setRollingBackTargetId(null);
     }
   };
 
@@ -445,6 +515,15 @@ export const DeploymentsPage: React.FC = () => {
                     >
                       {selectedDeployment.status}
                     </Badge>
+                    {selectedDeployment.trigger === 'ROLLBACK' && (
+                      <Badge variant="warning" size="xs">
+                        <RotateCcw className="w-2.5 h-2.5 mr-1 inline" />
+                        ROLLBACK
+                        {selectedDeployment.rollbackFromDeploymentId
+                          ? ` → DEP-${selectedDeployment.rollbackFromDeploymentId.substring(0, 8)}`
+                          : ''}
+                      </Badge>
+                    )}
                   </div>
 
                   <p className="text-xs text-[#5C4B46] font-mono flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -486,14 +565,29 @@ export const DeploymentsPage: React.FC = () => {
                       Cancel Deployment
                     </Button>
                   ) : (
-                    <Button
-                      onClick={handleRetryDeployment}
-                      variant="primary"
-                      size="sm"
-                      leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                    >
-                      Re-deploy
-                    </Button>
+                    <>
+                      <Button
+                        onClick={handleRetryDeployment}
+                        variant="primary"
+                        size="sm"
+                        leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                      >
+                        Re-deploy
+                      </Button>
+                      {rollbackCandidates.some(
+                        (c) => c.deploymentId === selectedDeployment.id && c.eligible
+                      ) && (
+                        <Button
+                          onClick={() => handleRollback(selectedDeployment.id)}
+                          isLoading={rollingBackTargetId === selectedDeployment.id}
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<RotateCcw className="w-3.5 h-3.5 text-[#C2410C]" />}
+                        >
+                          Rollback Here
+                        </Button>
+                      )}
+                    </>
                   )}
 
                   <a
@@ -752,6 +846,147 @@ export const DeploymentsPage: React.FC = () => {
               </Card>
             );
           })()}
+
+          {/* Module 10: Rollback Management & Version Recovery */}
+          <Card className="p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#F3E3D6]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1614]">
+                <RotateCcw className="w-4 h-4 text-[#C2410C]" />
+                <span>Rollback &amp; Version Recovery</span>
+                <span className="text-[11px] font-mono font-normal px-2 py-0.5 rounded-full bg-[#F5EBE2] text-[#433633] border border-[#ECD8C8]">
+                  {rollbackCandidates.filter((c) => c.eligible).length} eligible
+                </span>
+              </div>
+
+              <Button
+                variant="ghost"
+                size="xs"
+                isLoading={isLoadingRollback}
+                onClick={() => activeProject && loadRollbackData(activeProject.id)}
+                leftIcon={<RefreshCw className="w-3 h-3" />}
+              >
+                Refresh Versions
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              {/* Restorable Successful Versions */}
+              <div className="space-y-2.5">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#7D6963] font-mono">
+                  Preserved Successful Builds
+                </h4>
+                {rollbackCandidates.length === 0 ? (
+                  <div className="p-4 rounded-xl border border-dashed border-[#ECD8C8] bg-[#FFF8F2] text-[#7D6963] font-mono text-[11px]">
+                    No successful builds with preserved Docker images yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {rollbackCandidates.map((candidate) => (
+                      <div
+                        key={candidate.deploymentId}
+                        className="p-3 rounded-xl border border-[#ECD8C8] bg-[#FFF8F2] flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-bold text-[#1F1614]">
+                              DEP-{candidate.deploymentId.substring(0, 8)}
+                            </span>
+                            {candidate.active ? (
+                              <Badge variant="success" size="xs" dot={true}>
+                                Active
+                              </Badge>
+                            ) : candidate.eligible ? (
+                              <Badge variant="blue" size="xs">
+                                Ready
+                              </Badge>
+                            ) : (
+                              <Badge variant="neutral" size="xs">
+                                Image Missing
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#5C4B46] font-mono truncate">
+                            {candidate.commitBranch}
+                            {candidate.commitSha ? ` • ${candidate.commitSha.substring(0, 7)}` : ''} • {candidate.dockerImageTag}
+                          </p>
+                          {candidate.finishedAt && (
+                            <span className="text-[10px] text-[#7D6963] font-mono block">
+                              Deployed {new Date(candidate.finishedAt).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+
+                        {candidate.eligible && (
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            isLoading={rollingBackTargetId === candidate.deploymentId}
+                            onClick={() => handleRollback(candidate.deploymentId)}
+                            leftIcon={<RotateCcw className="w-3 h-3 text-[#C2410C]" />}
+                          >
+                            Rollback
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Rollback Audit History */}
+              <div className="space-y-2.5">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#7D6963] font-mono">
+                  Rollback Audit History
+                </h4>
+                {rollbackHistory.length === 0 ? (
+                  <div className="p-4 rounded-xl border border-dashed border-[#ECD8C8] bg-[#FFF8F2] text-[#7D6963] font-mono text-[11px]">
+                    No rollbacks executed for this project yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {rollbackHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-xl border border-[#ECD8C8] bg-[#FFF8F2] space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-[#1F1614] text-[11px]">
+                            DEP-{item.rollbackDeploymentId.substring(0, 8)} ← DEP-{item.targetDeploymentId.substring(0, 8)}
+                          </span>
+                          <Badge
+                            variant={
+                              item.status === 'SUCCEEDED'
+                                ? 'success'
+                                : item.status === 'FAILED'
+                                ? 'danger'
+                                : 'warning'
+                            }
+                            size="xs"
+                          >
+                            {item.status}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-[#5C4B46] font-mono truncate">
+                          {item.dockerImageTag}
+                          {item.triggeredByName ? ` • by ${item.triggeredByName}` : ''}
+                        </p>
+                        {item.errorMessage && (
+                          <p className="text-[10px] text-[#B91C1C] font-mono truncate">
+                            {item.errorMessage}
+                          </p>
+                        )}
+                        {item.createdAt && (
+                          <span className="text-[10px] text-[#7D6963] font-mono block">
+                            {new Date(item.createdAt).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
         </div>
       )}
     </div>

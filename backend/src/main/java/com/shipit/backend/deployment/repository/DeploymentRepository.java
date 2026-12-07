@@ -41,6 +41,10 @@ public interface DeploymentRepository extends JpaRepository<Deployment, UUID> {
 
     Optional<Deployment> findTopByProjectIdAndStatusOrderByCreatedAtDesc(UUID projectId, DeploymentStatus status);
 
+    Optional<Deployment> findTopByProjectIdAndContainerIdIsNotNullOrderByCreatedAtDesc(UUID projectId);
+
+    List<Deployment> findAllByProjectIdAndStatusOrderByCreatedAtDesc(UUID projectId, DeploymentStatus status);
+
     long countByProjectId(UUID projectId);
 
     long countByProjectIdAndStatus(UUID projectId, DeploymentStatus status);

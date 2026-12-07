@@ -18,13 +18,16 @@ import com.shipit.backend.container.port.PortAllocator;
 import com.shipit.backend.container.service.DockerContainerService;
 import com.shipit.backend.deployment.entity.Deployment;
 import com.shipit.backend.deployment.entity.DeploymentStatus;
+import com.shipit.backend.deployment.entity.DeploymentTrigger;
 import com.shipit.backend.deployment.repository.DeploymentRepository;
 import com.shipit.backend.deployment.service.DeploymentService;
 import com.shipit.backend.job.entity.DeploymentJob;
+import com.shipit.backend.job.entity.JobType;
 import com.shipit.backend.job.service.DeploymentJobService;
 import com.shipit.backend.log.service.DeploymentLogService;
 import com.shipit.backend.project.entity.Project;
 import com.shipit.backend.project.service.ProjectEnvironmentVariableService;
+import com.shipit.backend.rollback.service.RollbackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -100,6 +103,9 @@ class DefaultDeploymentTaskHandlerTest {
 
     @Mock
     private DeploymentLogService deploymentLogService;
+
+    @Mock
+    private RollbackService rollbackService;
 
     @InjectMocks
     private DefaultDeploymentTaskHandler taskHandler;
@@ -448,5 +454,26 @@ class DefaultDeploymentTaskHandlerTest {
         verify(deploymentLogService).recordStatusChange(eq(deploymentId), eq(DeploymentStatus.STARTING), anyString());
         verify(deploymentLogService).recordStatusChange(eq(deploymentId), eq(DeploymentStatus.HEALTH_CHECKING), anyString());
         verify(deploymentLogService).recordStatusChange(eq(deploymentId), eq(DeploymentStatus.SUCCESS), anyString());
+    }
+
+    @Test
+    @DisplayName("handleDeployment - Executes ROLLBACK job reusing preserved image without cloning or rebuilding")
+    void handleDeployment_ExecutesRollbackSuccessfully() {
+        sampleDeployment.setTrigger(DeploymentTrigger.ROLLBACK);
+        sampleDeployment.setDockerImageTag("shipit/sample-app:prev01");
+        sampleJob.setType(JobType.ROLLBACK);
+
+        when(deploymentRepository.findByIdWithDetails(deploymentId)).thenReturn(Optional.of(sampleDeployment));
+        when(deploymentRepository.findById(deploymentId)).thenReturn(Optional.of(sampleDeployment));
+        when(dockerContainerService.imageExists("shipit/sample-app:prev01")).thenReturn(true);
+        when(dockerContainerService.detectImageExposedPort("shipit/sample-app:prev01", 8080)).thenReturn(8080);
+
+        taskHandler.handleDeployment(sampleJob);
+
+        verifyNoInteractions(gitCloneService, projectDetector, dockerfileGenerator, dockerBuildService);
+        verify(dockerContainerService).runContainer(any(), any());
+        verify(containerHealthChecker).verifyHealth(anyString(), eq(10050), any(), any());
+        verify(deploymentService).transitionStatus(deploymentId, DeploymentStatus.SUCCESS, null);
+        verify(rollbackService).markRollbackSucceeded(deploymentId);
     }
 }

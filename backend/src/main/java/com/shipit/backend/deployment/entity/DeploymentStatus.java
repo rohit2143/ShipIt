@@ -23,7 +23,7 @@ public enum DeploymentStatus {
     );
 
     private static final Map<DeploymentStatus, Set<DeploymentStatus>> VALID_TRANSITIONS = Map.of(
-            QUEUED, EnumSet.of(CLONING, CANCELLED, FAILED),
+            QUEUED, EnumSet.of(CLONING, STARTING, CANCELLED, FAILED),
             CLONING, EnumSet.of(DETECTING, CANCELLED, FAILED),
             DETECTING, EnumSet.of(BUILDING, FAILED),
             BUILDING, EnumSet.of(STARTING, FAILED),

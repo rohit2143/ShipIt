@@ -199,6 +199,53 @@ public class DockerContainerService {
     }
 
     /**
+     * Checks whether a Docker image tag exists locally on the Docker daemon.
+     */
+    public boolean imageExists(String imageTag) {
+        if (imageTag == null || imageTag.isBlank()) {
+            return false;
+        }
+
+        List<String> command = List.of("docker", "image", "inspect", imageTag.trim());
+        BuildLogBuffer buffer = new BuildLogBuffer(20, 1024);
+        ProcessResult result = processExecutor.execute(command, null, buffer, 10L, Set.of());
+        return result.getExitCode() == 0;
+    }
+
+    /**
+     * Inspects a Docker image's configured EXPOSE port, returning fallbackPort if none is found.
+     */
+    public int detectImageExposedPort(String imageTag, int fallbackPort) {
+        if (imageTag == null || imageTag.isBlank()) {
+            return fallbackPort;
+        }
+
+        List<String> command = List.of(
+                "docker", "image", "inspect",
+                "--format", "{{range $p, $conf := .Config.ExposedPorts}}{{$p}} {{end}}",
+                imageTag.trim()
+        );
+        BuildLogBuffer buffer = new BuildLogBuffer(20, 1024);
+        ProcessResult result = processExecutor.execute(command, null, buffer, 10L, Set.of());
+
+        if (result.getExitCode() == 0) {
+            for (BuildLogEntry entry : buffer.getEntries()) {
+                if (entry.getSource() == LogSource.STDOUT && entry.getMessage() != null) {
+                    String[] tokens = entry.getMessage().trim().split("\\s+");
+                    for (String token : tokens) {
+                        String portPart = token.split("/")[0].trim();
+                        Integer parsed = parseInteger(portPart);
+                        if (parsed != null && parsed >= 1 && parsed <= 65535) {
+                            return parsed;
+                        }
+                    }
+                }
+            }
+        }
+        return fallbackPort;
+    }
+
+    /**
      * Checks if a container is actively running.
      */
     public boolean isContainerRunning(String containerId) {

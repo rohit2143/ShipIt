@@ -35,6 +35,7 @@ public class DeploymentResponse {
     private String dockerImageTag;
     private String containerId;
     private Integer containerPort;
+    private UUID rollbackFromDeploymentId;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -67,6 +68,7 @@ public class DeploymentResponse {
                 .dockerImageTag(deployment.getDockerImageTag())
                 .containerId(deployment.getContainerId())
                 .containerPort(deployment.getContainerPort())
+                .rollbackFromDeploymentId(deployment.getRollbackFromDeploymentId())
                 .createdAt(deployment.getCreatedAt())
                 .updatedAt(deployment.getUpdatedAt())
                 .build();

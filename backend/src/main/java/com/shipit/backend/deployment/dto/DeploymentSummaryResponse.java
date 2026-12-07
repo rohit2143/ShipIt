@@ -29,6 +29,10 @@ public class DeploymentSummaryResponse {
     private Instant startedAt;
     private Instant finishedAt;
     private Long durationSeconds;
+    private String dockerImageTag;
+    private String containerId;
+    private Integer containerPort;
+    private UUID rollbackFromDeploymentId;
     private Instant createdAt;
 
     public static DeploymentSummaryResponse fromEntity(Deployment deployment) {
@@ -54,6 +58,10 @@ public class DeploymentSummaryResponse {
                 .startedAt(deployment.getStartedAt())
                 .finishedAt(deployment.getFinishedAt())
                 .durationSeconds(duration)
+                .dockerImageTag(deployment.getDockerImageTag())
+                .containerId(deployment.getContainerId())
+                .containerPort(deployment.getContainerPort())
+                .rollbackFromDeploymentId(deployment.getRollbackFromDeploymentId())
                 .createdAt(deployment.getCreatedAt())
                 .build();
     }
