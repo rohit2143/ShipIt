@@ -9,7 +9,9 @@ export type DeploymentStatus =
   | 'FAILED'
   | 'CANCELLED';
 
-export type DeploymentTrigger = 'MANUAL' | 'WEBHOOK' | 'RETRY';
+export type DeploymentTrigger = 'MANUAL' | 'WEBHOOK' | 'RETRY' | 'ROLLBACK';
+
+export type RollbackStatus = 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED';
 
 export type DeploymentStage =
   | 'QUEUED'
@@ -39,8 +41,41 @@ export interface Deployment {
   containerId?: string;
   containerPort?: number;
   allocatedPort?: number;
+  rollbackFromDeploymentId?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface RollbackCandidate {
+  deploymentId: string;
+  trigger: DeploymentTrigger;
+  commitSha?: string;
+  commitBranch: string;
+  commitMessage?: string;
+  commitAuthor?: string;
+  dockerImageTag: string;
+  active: boolean;
+  imageAvailable: boolean;
+  eligible: boolean;
+  createdAt?: string;
+  finishedAt?: string;
+}
+
+export interface RollbackHistoryEntry {
+  id: string;
+  projectId: string;
+  targetDeploymentId: string;
+  rollbackDeploymentId: string;
+  previousDeploymentId?: string;
+  targetCommitBranch?: string;
+  targetCommitSha?: string;
+  dockerImageTag: string;
+  status: RollbackStatus;
+  reason?: string;
+  errorMessage?: string;
+  triggeredByName?: string;
+  createdAt?: string;
+  completedAt?: string;
 }
 
 export interface DeploymentLogEntry {

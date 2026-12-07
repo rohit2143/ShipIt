@@ -77,6 +77,9 @@ public class Deployment extends BaseEntity {
     @Column(name = "container_port")
     private Integer containerPort;
 
+    @Column(name = "rollback_from_deployment_id")
+    private UUID rollbackFromDeploymentId;
+
     @PrePersist
     public void prePersist() {
         if (this.queuedAt == null) {
@@ -94,7 +97,7 @@ public class Deployment extends BaseEntity {
             );
         }
         this.status = newStatus;
-        if (newStatus == DeploymentStatus.CLONING && this.startedAt == null) {
+        if ((newStatus == DeploymentStatus.CLONING || newStatus == DeploymentStatus.STARTING) && this.startedAt == null) {
             this.startedAt = Instant.now();
         }
         if (newStatus.isTerminal()) {

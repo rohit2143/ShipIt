@@ -1,7 +1,9 @@
 import { apiClient, tokenStorage } from './client';
 import type { 
   Deployment, 
-  DeploymentLogEntry 
+  DeploymentLogEntry,
+  RollbackCandidate,
+  RollbackHistoryEntry
 } from '../types/deployment';
 
 export interface PageResponse<T> {
@@ -62,6 +64,31 @@ export const deploymentsApi = {
   retryDeployment: async (id: string): Promise<Deployment> => {
     const response = await apiClient.post<{ success: boolean; data: Deployment }>(
       `/deployments/${id}/retry`
+    );
+    return response.data.data;
+  },
+
+  // List rollback-eligible successful deployments
+  getRollbackCandidates: async (projectId: string): Promise<RollbackCandidate[]> => {
+    const response = await apiClient.get<{ success: boolean; data: RollbackCandidate[] }>(
+      `/projects/${projectId}/rollbacks/candidates`
+    );
+    return response.data.data;
+  },
+
+  // List rollback audit history for a project
+  getRollbackHistory: async (projectId: string): Promise<RollbackHistoryEntry[]> => {
+    const response = await apiClient.get<{ success: boolean; data: RollbackHistoryEntry[] }>(
+      `/projects/${projectId}/rollbacks`
+    );
+    return response.data.data;
+  },
+
+  // Rollback to a previous successful deployment
+  rollbackToDeployment: async (deploymentId: string, reason?: string): Promise<Deployment> => {
+    const response = await apiClient.post<{ success: boolean; data: Deployment }>(
+      `/deployments/${deploymentId}/rollback`,
+      reason ? { reason } : {}
     );
     return response.data.data;
   },

@@ -41,6 +41,14 @@ public class DeploymentJobService {
      */
     @Transactional
     public DeploymentJob createJob(Deployment deployment, int priority) {
+        return createJob(deployment, JobType.DEPLOYMENT, priority);
+    }
+
+    /**
+     * Enqueues a new background deployment job of the specified type.
+     */
+    @Transactional
+    public DeploymentJob createJob(Deployment deployment, JobType jobType, int priority) {
         if (deployment == null) {
             throw new BadRequestException("Deployment must not be null", "INVALID_DEPLOYMENT");
         }
@@ -54,17 +62,19 @@ public class DeploymentJobService {
             );
         }
 
+        JobType resolvedType = jobType != null ? jobType : JobType.DEPLOYMENT;
+
         DeploymentJob job = DeploymentJob.builder()
                 .deployment(deployment)
-                .type(JobType.DEPLOYMENT)
+                .type(resolvedType)
                 .status(JobStatus.PENDING)
                 .priority(priority)
                 .queuedAt(Instant.now())
                 .build();
 
         DeploymentJob saved = jobRepository.save(job);
-        log.info("Created background deployment job {} for deployment {} with priority {}",
-                saved.getId(), deploymentId, priority);
+        log.info("Created background {} job {} for deployment {} with priority {}",
+                resolvedType, saved.getId(), deploymentId, priority);
         return saved;
     }
 
