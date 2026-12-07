@@ -35,10 +35,10 @@ export const GitHubOAuthButton: React.FC<GitHubOAuthButtonProps> = ({
       type="button"
       onClick={handleClick}
       disabled={isLoading}
-      className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg bg-[#161b22] hover:bg-[#21262d] text-slate-100 text-xs font-semibold border border-slate-700/80 hover:border-slate-600 shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]"
+      className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg bg-[#4E1A35] hover:bg-[#3E1329] text-white text-xs font-semibold border border-[#3E1329] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]"
     >
       {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+        <Loader2 className="w-4 h-4 animate-spin text-[#E9C5D6]" />
       ) : (
         <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
           <path

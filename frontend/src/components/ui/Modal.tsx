@@ -77,7 +77,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#080B14]/80 backdrop-blur-md transition-opacity duration-200"
+        className="fixed inset-0 bg-[#2B0F1D]/45 backdrop-blur-sm transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -88,7 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
         tabIndex={-1}
         className={twMerge(
           clsx(
-            'relative w-full rounded-2xl bg-[#111629] border border-[#252D46] shadow-[0_20px_50px_rgba(8,11,20,0.8),0_0_30px_rgba(139,92,246,0.12)]',
+            'relative w-full rounded-2xl bg-white border border-[#ECD8C8] shadow-[0_20px_50px_rgba(78,26,53,0.18)]',
             'transition-all duration-200 transform scale-100 outline-none z-10',
             sizes[size],
             className
@@ -97,15 +97,15 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-5 pb-3 border-b border-[#252D46]">
+          <div className="flex items-start justify-between p-5 pb-3 border-b border-[#F3E3D6]">
             <div className="space-y-1 pr-6">
               {title && (
-                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[#1F1614] flex items-center gap-2">
                   {title}
                 </h3>
               )}
               {description && (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#7D6963]">
                   {description}
                 </p>
               )}
@@ -116,7 +116,7 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="p-1 rounded-md text-slate-400 hover:text-slate-100 hover:bg-[#171E34] transition-colors -mr-1 -mt-1 cursor-pointer"
+                className="p-1 rounded-md text-[#7D6963] hover:text-[#1F1614] hover:bg-[#FDF2E9] transition-colors -mr-1 -mt-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

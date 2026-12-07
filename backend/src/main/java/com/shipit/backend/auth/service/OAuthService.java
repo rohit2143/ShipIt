@@ -40,6 +40,10 @@ public class OAuthService {
     private final RefreshTokenService refreshTokenService;
     private final JwtProperties jwtProperties;
 
+    public String getGitHubAuthorizeUrl(String redirectUri) {
+        return gitHubOAuthClient.getAuthorizeUrl(redirectUri);
+    }
+
     @Transactional
     public AuthResponse authenticateWithGitHub(OAuthLoginRequest request, String userAgent, String ipAddress) {
         String accessToken = gitHubOAuthClient.exchangeCodeForAccessToken(request.getCode(), request.getRedirectUri());

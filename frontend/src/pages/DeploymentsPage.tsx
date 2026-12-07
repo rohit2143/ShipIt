@@ -45,9 +45,86 @@ const STAGE_ORDER: Record<string, number> = {
   STARTING: 4,
   HEALTH_CHECKING: 5,
   SUCCESS: 6,
-  FAILED: 6,
-  CANCELLED: 6,
 };
+
+type StageVisualState = 'completed' | 'current' | 'failed' | 'cancelled' | 'pending';
+
+const inferStopStageIndex = (deployment: Deployment): number => {
+  const msg = (deployment.errorMessage || '').toLowerCase();
+  if (msg.includes('health') || msg.includes('readiness') || deployment.containerId) return 5;
+  if (msg.includes('start') || msg.includes('port') || msg.includes('container') || deployment.dockerImageTag) return 4;
+  if (msg.includes('build') || msg.includes('docker')) return 3;
+  if (msg.includes('detect') || msg.includes('layout') || msg.includes('unsupported project')) return 2;
+  if (msg.includes('clone') || msg.includes('git')) return 1;
+  if (deployment.startedAt) return 1;
+  return 0;
+};
+
+const getStageStatus = (deployment: Deployment, idx: number): StageVisualState => {
+  if (deployment.status === 'SUCCESS') return 'completed';
+
+  if (deployment.status === 'FAILED') {
+    const failedIdx = inferStopStageIndex(deployment);
+    if (idx < failedIdx) return 'completed';
+    if (idx === failedIdx) return 'failed';
+    return 'pending';
+  }
+
+  if (deployment.status === 'CANCELLED') {
+    const cancelledIdx = inferStopStageIndex(deployment);
+    if (idx < cancelledIdx) return 'completed';
+    if (idx === cancelledIdx) return 'cancelled';
+    return 'pending';
+  }
+
+  const activeIdx = STAGE_ORDER[deployment.status] ?? 0;
+  if (idx < activeIdx) return 'completed';
+  if (idx === activeIdx) return 'current';
+  return 'pending';
+};
+
+const StagePipelineBar: React.FC<{ deployment: Deployment; compact?: boolean }> = ({
+  deployment,
+  compact = false,
+}) => (
+  <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 ${compact ? 'gap-2 pt-2.5' : 'gap-2.5 pt-1'} text-xs`}>
+    {STAGES.map((s, idx) => {
+      const state = getStageStatus(deployment, idx);
+
+      let borderClass = compact
+        ? 'border-[#ECD8C8] bg-white text-[#7D6963]'
+        : 'border-[#ECD8C8] bg-[#FFF8F2] text-[#7D6963]';
+      let icon = <Clock className="w-3.5 h-3.5 text-[#9B857D] shrink-0" />;
+
+      if (state === 'completed') {
+        borderClass = 'border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]';
+        icon = <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] shrink-0" />;
+      } else if (state === 'current') {
+        borderClass = 'border-[#C2410C]/40 bg-[#FFEDD5] text-[#C2410C] animate-pulse';
+        icon = <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C2410C] shrink-0" />;
+      } else if (state === 'failed') {
+        borderClass = 'border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]';
+        icon = <AlertCircle className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />;
+      } else if (state === 'cancelled') {
+        borderClass = 'border-[#ECD8C8] bg-[#F5EBE2] text-[#5C4B46]';
+        icon = <XCircle className="w-3.5 h-3.5 text-[#7D6963] shrink-0" />;
+      }
+
+      return (
+        <div
+          key={s.key}
+          className={`flex flex-col ${compact ? 'p-2 rounded-lg' : 'p-3 rounded-xl'} border transition-all duration-200 ${borderClass}`}
+        >
+          <span className="text-[10px] font-semibold flex items-center gap-1.5 font-mono">
+            {icon}
+            <span className="truncate">{s.label}</span>
+          </span>
+          <span className="text-[11px] font-medium mt-1 truncate">{s.title}</span>
+        </div>
+      );
+    })}
+  </div>
+);
 
 export const DeploymentsPage: React.FC = () => {
   const { activeProject, projects, selectProject } = useProjects();
@@ -236,18 +313,15 @@ export const DeploymentsPage: React.FC = () => {
     ? logs.filter((l) => l.message.toLowerCase().includes(filterQuery.toLowerCase()) || l.stage.toLowerCase().includes(filterQuery.toLowerCase()))
     : logs;
 
-  // Calculate current stage index
-  const currentStageIndex = selectedDeployment ? STAGE_ORDER[selectedDeployment.status] ?? 0 : 0;
-
   if (!activeProject) {
     return (
       <Card className="p-12 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+        <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
           <FolderGit2 className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-white">No Project Selected</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+          <h3 className="text-base font-semibold text-[#1F1614]">No Project Selected</h3>
+          <p className="text-xs text-[#5C4B46] max-w-sm mx-auto mt-1">
             Select or create a project from the top navigation to inspect its deployment lifecycle, active container, and real-time streaming logs.
           </p>
         </div>
@@ -261,39 +335,39 @@ export const DeploymentsPage: React.FC = () => {
       <Card className="p-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B5CF6]/20 to-[#3B82F6]/20 border border-[#8B5CF6]/30 text-[#A78BFA] flex items-center justify-center shadow-inner">
-              <Rocket className="w-5 h-5 text-[#A78BFA]" />
+            <div className="w-10 h-10 rounded-xl bg-[#FDF2E9] border border-[#ECD8C8] text-[#C2410C] flex items-center justify-center shadow-sm">
+              <Rocket className="w-5 h-5 text-[#C2410C]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <select
                   value={activeProject.id}
                   onChange={(e) => selectProject(e.target.value)}
-                  className="font-bold text-sm text-white bg-[#080B14] border border-[#252D46] rounded-lg px-2.5 py-1 cursor-pointer focus:outline-none focus:border-[#8B5CF6] transition-colors"
+                  className="font-bold text-sm text-[#1F1614] bg-white border border-[#ECD8C8] rounded-lg px-2.5 py-1 cursor-pointer focus:outline-none focus:border-[#C2410C] transition-colors"
                 >
                   {projects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#0D1120] text-slate-200">
+                    <option key={p.id} value={p.id} className="bg-white text-[#1F1614]">
                       {p.name}
                     </option>
                   ))}
                 </select>
-                <span className="text-xs font-mono text-slate-400 hidden sm:inline">
+                <span className="text-xs font-mono text-[#5C4B46] hidden sm:inline">
                   {activeProject.repositoryFullName || 'Local Repo'}
                 </span>
               </div>
-              <div className="flex items-center gap-2.5 mt-1 text-xs font-mono text-slate-400">
+              <div className="flex items-center gap-2.5 mt-1 text-xs font-mono text-[#5C4B46]">
                 <span className="flex items-center gap-1">
-                  <GitBranch className="w-3 h-3 text-slate-500" />
-                  <span className="text-slate-200 font-medium">{activeProject.deploymentBranch || 'main'}</span>
+                  <GitBranch className="w-3 h-3 text-[#7D6963]" />
+                  <span className="text-[#1F1614] font-medium">{activeProject.deploymentBranch || 'main'}</span>
                 </span>
                 {activeProject.port && (
                   <>
-                    <span className="text-slate-600">•</span>
+                    <span className="text-[#B8A39A]">•</span>
                     <a
                       href={`http://localhost:${activeProject.port}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#60A5FA] hover:underline flex items-center gap-1 font-mono"
+                      className="text-[#1D4ED8] hover:underline flex items-center gap-1 font-mono"
                     >
                       Port: {activeProject.port}
                       <ExternalLink className="w-2.5 h-2.5" />
@@ -321,18 +395,18 @@ export const DeploymentsPage: React.FC = () => {
       {/* Main Deployment Console */}
       {isLoadingDeployments ? (
         <Card className="p-12 text-center space-y-3">
-          <Loader2 className="w-7 h-7 animate-spin text-[#8B5CF6] mx-auto" />
-          <p className="text-xs text-slate-400 font-mono">Loading deployment pipeline...</p>
+          <Loader2 className="w-7 h-7 animate-spin text-[#C2410C] mx-auto" />
+          <p className="text-xs text-[#5C4B46] font-mono">Loading deployment pipeline...</p>
         </Card>
       ) : deployments.length === 0 ? (
         <Card className="p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+          <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
             <History className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-white">No Deployments Executed</h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
-              Trigger your first deployment to build and containerize branch <span className="text-[#A78BFA] font-mono">{activeProject.deploymentBranch || 'main'}</span> with the Docker engine.
+            <h3 className="text-base font-semibold text-[#1F1614]">No Deployments Executed</h3>
+            <p className="text-xs text-[#5C4B46] max-w-sm mx-auto mt-1">
+              Trigger your first deployment to build and containerize branch <span className="text-[#4E1A35] font-mono font-semibold">{activeProject.deploymentBranch || 'main'}</span> with the Docker engine.
             </p>
           </div>
           <Button
@@ -350,13 +424,13 @@ export const DeploymentsPage: React.FC = () => {
           {/* Deployment Lifecycle Card */}
           {selectedDeployment && (
             <Card className="p-5 space-y-5 relative overflow-hidden">
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-[#252D46]">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-[#F3E3D6]">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#080B14] border border-[#252D46] text-[#A78BFA]">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#F5EBE2] border border-[#ECD8C8] text-[#4E1A35]">
                       DEP-{selectedDeployment.id.substring(0, 8)}
                     </span>
-                    <h2 className="text-base font-bold text-white">Deployment Pipeline</h2>
+                    <h2 className="text-base font-bold text-[#1F1614]">Deployment Pipeline</h2>
                     <Badge
                       variant={
                         selectedDeployment.status === 'SUCCESS'
@@ -373,27 +447,27 @@ export const DeploymentsPage: React.FC = () => {
                     </Badge>
                   </div>
 
-                  <p className="text-xs text-slate-400 font-mono flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-xs text-[#5C4B46] font-mono flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>
-                      Trigger: <span className="text-slate-200 font-semibold">{selectedDeployment.trigger}</span>
+                      Trigger: <span className="text-[#1F1614] font-semibold">{selectedDeployment.trigger}</span>
                     </span>
-                    <span className="text-slate-600">•</span>
+                    <span className="text-[#B8A39A]">•</span>
                     <span>
-                      Branch: <span className="text-slate-200 font-semibold">{selectedDeployment.commitBranch || selectedDeployment.branch || 'main'}</span>
+                      Branch: <span className="text-[#1F1614] font-semibold">{selectedDeployment.commitBranch || selectedDeployment.branch || 'main'}</span>
                     </span>
                     {selectedDeployment.commitSha && (
                       <>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-[#B8A39A]">•</span>
                         <span>
-                          Commit: <span className="text-slate-200">{selectedDeployment.commitSha.substring(0, 7)}</span>
+                          Commit: <span className="text-[#1F1614] font-semibold">{selectedDeployment.commitSha.substring(0, 7)}</span>
                         </span>
                       </>
                     )}
                     {selectedDeployment.durationSeconds && (
                       <>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-[#B8A39A]">•</span>
                         <span>
-                          Duration: <span className="text-[#10B981] font-bold">{selectedDeployment.durationSeconds}s</span>
+                          Duration: <span className="text-[#15803D] font-bold">{selectedDeployment.durationSeconds}s</span>
                         </span>
                       </>
                     )}
@@ -439,55 +513,22 @@ export const DeploymentsPage: React.FC = () => {
               </div>
 
               {/* 6-Stage Stepper */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1 text-xs">
-                {STAGES.map((s, idx) => {
-                  const isCompleted = currentStageIndex > idx || selectedDeployment.status === 'SUCCESS';
-                  const isCurrent = currentStageIndex === idx && !['SUCCESS', 'FAILED', 'CANCELLED'].includes(selectedDeployment.status);
-                  const isFailed = selectedDeployment.status === 'FAILED' && currentStageIndex === idx;
-
-                  let borderClass = 'border-[#252D46] bg-[#080B14]/60 text-slate-500';
-                  let icon = <Clock className="w-3.5 h-3.5 text-slate-600" />;
-
-                  if (isCompleted) {
-                    borderClass = 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981] shadow-[0_0_12px_rgba(16,185,129,0.15)]';
-                    icon = <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />;
-                  } else if (isCurrent) {
-                    borderClass = 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#A78BFA] shadow-[0_0_15px_rgba(139,92,246,0.25)] animate-pulse';
-                    icon = <Loader2 className="w-3.5 h-3.5 animate-spin text-[#A78BFA]" />;
-                  } else if (isFailed) {
-                    borderClass = 'border-rose-500/50 bg-rose-500/15 text-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.15)]';
-                    icon = <AlertCircle className="w-3.5 h-3.5 text-rose-400" />;
-                  }
-
-                  return (
-                    <div
-                      key={s.key}
-                      className={`flex flex-col p-3 rounded-xl border transition-all duration-200 ${borderClass}`}
-                    >
-                      <span className="text-[10px] font-semibold flex items-center gap-1.5 font-mono">
-                        {icon}
-                        <span>{s.label}</span>
-                      </span>
-                      <span className="text-[11px] font-medium mt-1 truncate">{s.title}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              <StagePipelineBar deployment={selectedDeployment} />
             </Card>
           )}
 
           {/* Terminal Log Stream Window */}
-          <div className="rounded-2xl border border-[#252D46] bg-[#06080F] text-slate-200 overflow-hidden shadow-2xl flex flex-col">
+          <div className="rounded-2xl border border-[#4E1A35]/35 bg-[#1A1015] text-[#F5EBE2] overflow-hidden shadow-lg flex flex-col">
             {/* Terminal Top Titlebar */}
-            <div className="px-4 py-3 bg-[#0D1120] border-b border-[#252D46] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+            <div className="px-4 py-3 bg-[#2B1622] border-b border-[#4E1A35]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-full bg-rose-500/80 border border-rose-500/40"></span>
                   <span className="w-3 h-3 rounded-full bg-amber-500/80 border border-amber-500/40"></span>
                   <span className="w-3 h-3 rounded-full bg-emerald-500/80 border border-emerald-500/40"></span>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-slate-400 text-[11px]">
-                  <TerminalIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <div className="flex items-center gap-2 font-mono text-[#E2C8D5] text-[11px]">
+                  <TerminalIcon className="w-3.5 h-3.5 text-[#F97316]" />
                   <span>shipit-worker@node0: ~/deployments/{selectedDeployment?.id.substring(0, 8)}.log</span>
                 </div>
                 <Badge
@@ -509,16 +550,16 @@ export const DeploymentsPage: React.FC = () => {
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 {/* Search in logs */}
                 <div className="relative flex-1 sm:flex-initial">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[#9B7F8E] absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search logs..."
                     value={filterQuery}
                     onChange={(e) => setFilterQuery(e.target.value)}
-                    className="w-full sm:w-44 text-[11px] font-mono pl-8 pr-2.5 py-1.5 rounded-lg bg-[#080B14] border border-[#252D46] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-[#8B5CF6]"
+                    className="w-full sm:w-44 text-[11px] font-mono pl-8 pr-2.5 py-1.5 rounded-lg bg-[#1A1015] border border-[#4E1A35]/50 text-[#FDF2E9] placeholder-[#8E7281] focus:outline-none focus:border-[#C2410C]"
                   />
                   {filterQuery && (
-                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono">
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-[#D8BFC9] font-mono">
                       {filteredLogs.length}
                     </span>
                   )}
@@ -529,8 +570,8 @@ export const DeploymentsPage: React.FC = () => {
                   onClick={() => setAutoScroll(!autoScroll)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono border transition-colors flex items-center gap-1.5 cursor-pointer ${
                     autoScroll
-                      ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#10B981]'
-                      : 'bg-[#111629] border-[#252D46] text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#34D399]'
+                      : 'bg-[#1A1015] border-[#4E1A35]/50 text-[#D8BFC9] hover:text-white'
                   }`}
                   title="Auto-scroll to latest log line"
                 >
@@ -541,13 +582,13 @@ export const DeploymentsPage: React.FC = () => {
                 {/* Copy logs */}
                 <button
                   onClick={handleCopyLogs}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-[#111629] border-[#252D46] text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-[#1A1015] border-[#4E1A35]/50 text-[#D8BFC9] hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="Copy terminal logs"
                 >
                   {copiedLogs ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                      <span className="text-[#10B981]">Copied</span>
+                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                      <span className="text-[#34D399]">Copied</span>
                     </>
                   ) : (
                     <>
@@ -560,10 +601,10 @@ export const DeploymentsPage: React.FC = () => {
             </div>
 
             {/* Terminal Body */}
-            <div className="p-4 font-mono text-[12px] leading-relaxed overflow-y-auto max-h-[550px] space-y-1 select-text scrollbar-thin scrollbar-thumb-slate-800 terminal-scanlines">
+            <div className="p-4 font-mono text-[12px] leading-relaxed overflow-y-auto max-h-[550px] space-y-1 select-text terminal-scanlines">
               {filteredLogs.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 font-mono text-xs space-y-2">
-                  <TerminalIcon className="w-6 h-6 mx-auto text-slate-600 opacity-60" />
+                <div className="py-12 text-center text-[#9B7F8E] font-mono text-xs space-y-2">
+                  <TerminalIcon className="w-6 h-6 mx-auto text-[#7D606F] opacity-70" />
                   <p>
                     {selectedDeployment?.status === 'QUEUED'
                       ? 'Deployment is enqueued. Waiting for worker to acquire via PostgreSQL SKIP LOCKED...'
@@ -572,8 +613,8 @@ export const DeploymentsPage: React.FC = () => {
                 </div>
               ) : (
                 filteredLogs.map((log, i) => (
-                  <div key={i} className="flex gap-2.5 hover:bg-[#111629]/60 px-1.5 py-0.5 rounded transition-colors group">
-                    <span className="text-slate-600 select-none shrink-0 font-mono text-[10px] w-14 group-hover:text-slate-400 transition-colors">
+                  <div key={i} className="flex gap-2.5 hover:bg-[#2B1622]/70 px-1.5 py-0.5 rounded transition-colors group">
+                    <span className="text-[#8E7281] select-none shrink-0 font-mono text-[10px] w-14 group-hover:text-[#D8BFC9] transition-colors">
                       {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : `#${log.sequenceNumber}`}
                     </span>
                     <span
@@ -585,17 +626,17 @@ export const DeploymentsPage: React.FC = () => {
                           : log.stage === 'STARTING'
                           ? 'text-indigo-400'
                           : log.stage === 'HEALTH_CHECKING'
-                          ? 'text-[#A78BFA]'
+                          ? 'text-[#F97316]'
                           : log.stage === 'SUCCESS'
-                          ? 'text-[#10B981]'
+                          ? 'text-emerald-400'
                           : log.stage === 'FAILED'
                           ? 'text-rose-400'
-                          : 'text-slate-400'
+                          : 'text-[#B89CA8]'
                       }`}
                     >
                       [{log.stage}]
                     </span>
-                    <span className="text-slate-300 break-all whitespace-pre-wrap font-mono flex-1">{log.message}</span>
+                    <span className="text-[#F5EBE2] break-all whitespace-pre-wrap font-mono flex-1">{log.message}</span>
                   </div>
                 ))
               )}
@@ -622,9 +663,9 @@ export const DeploymentsPage: React.FC = () => {
 
             return (
               <Card className="p-4 space-y-3.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-slate-300">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-semibold text-[#1F1614]">
                   <div className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-[#8B5CF6]" />
+                    <History className="w-4 h-4 text-[#C2410C]" />
                     <span>Deployment History ({filteredDeployments.length} runs)</span>
                   </div>
 
@@ -641,14 +682,14 @@ export const DeploymentsPage: React.FC = () => {
                           onClick={() => setStatusFilter(tab.key)}
                           className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
                             active
-                              ? 'bg-[#8B5CF6] text-white border-[#8B5CF6] shadow-[0_0_12px_rgba(139,92,246,0.35)]'
-                              : 'bg-[#080B14] text-slate-400 border-[#252D46] hover:border-slate-500 hover:text-slate-200'
+                              ? 'bg-[#C2410C] text-white border-[#C2410C] shadow-sm'
+                              : 'bg-white text-[#5C4B46] border-[#ECD8C8] hover:border-[#C2410C]/40 hover:text-[#1F1614]'
                           }`}
                         >
                           <span>{tab.label}</span>
                           <span
                             className={`text-[10px] font-mono px-1.5 rounded-full ${
-                              active ? 'bg-white/20 text-white' : 'bg-[#171E34] text-slate-400'
+                              active ? 'bg-white/20 text-white' : 'bg-[#F5EBE2] text-[#5C4B46]'
                             }`}
                           >
                             {tab.count}
@@ -660,7 +701,7 @@ export const DeploymentsPage: React.FC = () => {
                 </div>
 
                 {filteredDeployments.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-500 font-mono border border-dashed border-[#252D46] rounded-xl bg-[#080B14]/60">
+                  <div className="py-8 text-center text-xs text-[#7D6963] font-mono border border-dashed border-[#ECD8C8] rounded-xl bg-[#FFF8F2]">
                     No {statusFilter.toLowerCase()} deployments found for this project.
                   </div>
                 ) : (
@@ -673,12 +714,12 @@ export const DeploymentsPage: React.FC = () => {
                           onClick={() => setSelectedDeployment(d)}
                           className={`p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                             isSelected
-                              ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/50 shadow-[0_0_15px_rgba(139,92,246,0.15)] ring-1 ring-[#8B5CF6]/30'
-                              : 'bg-[#080B14] border-[#252D46] hover:border-slate-600 hover:bg-[#111629]'
+                              ? 'bg-[#FDF2E9] border-[#C2410C] ring-1 ring-[#C2410C]/30 shadow-sm'
+                              : 'bg-[#FFF8F2] border-[#ECD8C8] hover:border-[#C2410C]/40 hover:bg-white'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="font-mono text-xs font-bold text-white">
+                            <span className="font-mono text-xs font-bold text-[#1F1614]">
                               DEP-{d.id.substring(0, 8)}
                             </span>
                             <Badge
@@ -696,11 +737,11 @@ export const DeploymentsPage: React.FC = () => {
                               {d.status}
                             </Badge>
                           </div>
-                          <p className="text-[11px] text-slate-400 font-mono truncate">
+                          <p className="text-[11px] text-[#5C4B46] font-mono truncate">
                             {d.commitBranch || d.branch || 'main'}
                             {d.commitSha ? ` • ${d.commitSha.substring(0, 7)}` : ''}
                           </p>
-                          <span className="text-[10px] text-slate-500 font-mono mt-1 block">
+                          <span className="text-[10px] text-[#7D6963] font-mono mt-1 block">
                             {d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}
                           </span>
                         </button>

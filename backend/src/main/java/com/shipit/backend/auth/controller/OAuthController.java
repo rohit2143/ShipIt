@@ -8,10 +8,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth/oauth")
@@ -19,6 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class OAuthController {
 
     private final OAuthService oAuthService;
+
+    @GetMapping("/github/url")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getGitHubAuthUrl(
+            @RequestParam(required = false) String redirectUri
+    ) {
+        String url = oAuthService.getGitHubAuthorizeUrl(redirectUri);
+        return ResponseEntity.ok(ApiResponse.success("GitHub authorization URL generated", Map.of("url", url)));
+    }
 
     @PostMapping("/github")
     public ResponseEntity<ApiResponse<AuthResponse>> loginWithGitHub(

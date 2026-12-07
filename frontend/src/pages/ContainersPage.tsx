@@ -135,12 +135,12 @@ export const ContainersPage: React.FC = () => {
   if (!activeProject) {
     return (
       <Card className="p-12 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+        <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
           <FolderGit2 className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-white">No Project Selected</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+          <h3 className="text-base font-semibold text-[#1F1614]">No Project Selected</h3>
+          <p className="text-xs text-[#5C4B46] max-w-sm mx-auto mt-1">
             Select an active project from the dropdown to inspect its Docker container status, memory limits, and health probes.
           </p>
         </div>
@@ -163,26 +163,26 @@ export const ContainersPage: React.FC = () => {
             <Badge variant="cyan" dot={true}>
               Docker Engine Live
             </Badge>
-            <span className="text-xs text-slate-500 font-mono">Module 7 & 9 Connected</span>
+            <span className="text-xs text-[#7D6963] font-mono">Module 7 & 9 Connected</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F1614] flex items-center gap-2">
             Active Containers & Telemetry
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#5C4B46] mt-1">
             Real-time Docker daemon virtualization, actuator probes, and hardware utilization metrics.
           </p>
         </div>
 
         {projects.length > 1 && (
-          <div className="flex items-center gap-2 bg-[#111629] border border-[#252D46] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-            <Box className="w-4 h-4 text-[#8B5CF6]" />
+          <div className="flex items-center gap-2 bg-white border border-[#ECD8C8] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <Box className="w-4 h-4 text-[#C2410C]" />
             <select
               value={activeProject.id}
               onChange={(e) => selectProject(e.target.value)}
-              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-2"
+              className="bg-transparent text-[#1F1614] font-medium focus:outline-none cursor-pointer pr-2"
             >
               {projects.map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#0D1120] text-slate-200">
+                <option key={p.id} value={p.id} className="bg-white text-[#1F1614]">
                   {p.name}
                 </option>
               ))}
@@ -204,13 +204,13 @@ export const ContainersPage: React.FC = () => {
       ) : !healthReport || !healthReport.deploymentId ? (
         /* Empty State: No live deployment */
         <Card className="p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+          <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
             <Server className="w-7 h-7" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-semibold text-white">No Active Container</h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              Project &quot;<span className="text-white font-semibold">{activeProject.name}</span>&quot; does not currently have a running container deployment.
+            <h3 className="text-base font-semibold text-[#1F1614]">No Active Container</h3>
+            <p className="text-xs text-[#5C4B46] max-w-sm mx-auto">
+              Project &quot;<span className="text-[#1F1614] font-semibold">{activeProject.name}</span>&quot; does not currently have a running container deployment.
             </p>
           </div>
           <Button
@@ -225,21 +225,21 @@ export const ContainersPage: React.FC = () => {
       ) : (
         /* Main Container Control Deck */
         <Card className="relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent" />
-          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#252D46]">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#C2410C] to-transparent" />
+          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#F3E3D6]">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
                   className={`w-2.5 h-2.5 rounded-full ${
                     isRunning
-                      ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.7)] animate-pulse'
-                      : 'bg-rose-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]'
+                      ? 'bg-[#16A34A] shadow-[0_0_8px_rgba(22,163,74,0.5)] animate-pulse'
+                      : 'bg-[#DC2626] shadow-[0_0_8px_rgba(220,38,38,0.5)]'
                   }`}
                 />
-                <h2 className="text-base font-bold text-white font-mono tracking-tight">
+                <h2 className="text-base font-bold text-[#1F1614] font-mono tracking-tight">
                   shipit-c-{activeProject.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-{hostPort || '8080'}
                 </h2>
-                <span className="px-2 py-0.5 rounded text-[10px] bg-[#080B14] font-mono border border-[#252D46] text-[#A78BFA]">
+                <span className="px-2 py-0.5 rounded text-[10px] bg-[#F5EBE2] font-mono border border-[#ECD8C8] text-[#4E1A35]">
                   ID: {containerId.substring(0, 12)}
                 </span>
                 <Badge
@@ -256,17 +256,17 @@ export const ContainersPage: React.FC = () => {
                   {availability}
                 </Badge>
               </div>
-              <p className="text-xs text-slate-400 font-mono">
+              <p className="text-xs text-[#5C4B46] font-mono">
                 Deployment:{' '}
-                <span className="text-slate-200">
+                <span className="text-[#1F1614] font-semibold">
                   DEP-{deploymentId?.substring(0, 8)}
                 </span>{' '}
                 • Restarts:{' '}
-                <span className="text-[#A78BFA] font-bold">
+                <span className="text-[#C2410C] font-bold">
                   {metrics?.restartCount ?? 0}
                 </span>{' '}
                 • Consecutive Failures:{' '}
-                <span className="text-slate-200">
+                <span className="text-[#1F1614] font-semibold">
                   {healthReport.consecutiveFailures}
                 </span>
               </p>
@@ -308,7 +308,7 @@ export const ContainersPage: React.FC = () => {
                 onClick={handleOpenLogs}
                 variant="ghost"
                 size="sm"
-                leftIcon={<FileText className="w-3.5 h-3.5 text-slate-400" />}
+                leftIcon={<FileText className="w-3.5 h-3.5 text-[#5C4B46]" />}
               >
                 Docker Logs
               </Button>
@@ -317,7 +317,7 @@ export const ContainersPage: React.FC = () => {
                 onClick={() => navigate('/deployments')}
                 variant="ghost"
                 size="sm"
-                leftIcon={<Terminal className="w-3.5 h-3.5 text-slate-400" />}
+                leftIcon={<Terminal className="w-3.5 h-3.5 text-[#5C4B46]" />}
               >
                 Pipeline
               </Button>
@@ -328,47 +328,47 @@ export const ContainersPage: React.FC = () => {
           <CardContent className="p-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Health Probe */}
-              <div className="p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] flex flex-col justify-between">
+              <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex flex-col justify-between">
                 <div>
-                  <span className="text-slate-400 text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
-                    <Activity className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span className="text-[#5C4B46] text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
+                    <Activity className="w-3.5 h-3.5 text-[#15803D]" />
                     <span>Readiness Probe</span>
                   </span>
-                  <div className="text-[#10B981] font-bold text-sm tracking-tight flex items-center gap-1.5 font-mono">
+                  <div className="text-[#15803D] font-bold text-sm tracking-tight flex items-center gap-1.5 font-mono">
                     {healthReport.httpProbePassed ? (
                       <>
                         <span>UP (HTTP {healthReport.httpStatus || 200})</span>
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       </>
                     ) : (
-                      <span className="text-rose-400 flex items-center gap-1">
+                      <span className="text-[#B91C1C] flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5" />
                         <span>FAIL ({healthReport.httpStatus ? `HTTP ${healthReport.httpStatus}` : 'OFFLINE'})</span>
                       </span>
                     )}
                   </div>
                 </div>
-                <div className="mt-3 text-[10px] text-slate-500 font-mono flex items-center justify-between border-t border-[#252D46]/60 pt-2">
+                <div className="mt-3 text-[10px] text-[#7D6963] font-mono flex items-center justify-between border-t border-[#F3E3D6] pt-2">
                   <span>/actuator/health</span>
                   <span>{new Date(healthReport.lastCheckedAt).toLocaleTimeString()}</span>
                 </div>
               </div>
 
               {/* Host Port Binding */}
-              <div className="p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] flex flex-col justify-between">
+              <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex flex-col justify-between">
                 <div>
-                  <span className="text-slate-400 text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
-                    <Server className="w-3.5 h-3.5 text-[#3B82F6]" />
+                  <span className="text-[#5C4B46] text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
+                    <Server className="w-3.5 h-3.5 text-[#1D4ED8]" />
                     <span>Host Port Binding</span>
                   </span>
-                  <div className="text-white font-mono font-bold text-sm tracking-tight flex items-center gap-1.5">
+                  <div className="text-[#1F1614] font-mono font-bold text-sm tracking-tight flex items-center gap-1.5">
                     <span>{hostPort || 'Unassigned'} : 8080/TCP</span>
                     {hostPort && (
                       <a
                         href={`http://localhost:${hostPort}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#60A5FA] hover:text-[#93C5FD] transition-colors"
+                        className="text-[#1D4ED8] hover:text-[#1E40AF] transition-colors"
                         title="Open container endpoint"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -376,31 +376,31 @@ export const ContainersPage: React.FC = () => {
                     )}
                   </div>
                 </div>
-                <div className="mt-3 text-[10px] text-slate-500 font-mono flex items-center justify-between border-t border-[#252D46]/60 pt-2">
-                  <span className="text-[#60A5FA]">localhost:{hostPort || 8080}</span>
+                <div className="mt-3 text-[10px] text-[#7D6963] font-mono flex items-center justify-between border-t border-[#F3E3D6] pt-2">
+                  <span className="text-[#1D4ED8]">localhost:{hostPort || 8080}</span>
                   <span>Collision-free</span>
                 </div>
               </div>
 
               {/* Memory Allocation */}
-              <div className="p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] flex flex-col justify-between">
+              <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex flex-col justify-between">
                 <div>
-                  <span className="text-slate-400 text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
-                    <HardDrive className="w-3.5 h-3.5 text-[#A78BFA]" />
+                  <span className="text-[#5C4B46] text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
+                    <HardDrive className="w-3.5 h-3.5 text-[#4E1A35]" />
                     <span>Memory Allocation</span>
                   </span>
-                  <div className="text-white font-mono font-bold text-sm tracking-tight">
+                  <div className="text-[#1F1614] font-mono font-bold text-sm tracking-tight">
                     {metrics?.memoryUsageFormatted || '0B / 512 MB'}
                   </div>
                 </div>
-                <div className="mt-3 border-t border-[#252D46]/60 pt-2 space-y-1.5">
-                  <div className="w-full bg-[#111629] h-1.5 rounded-full overflow-hidden border border-[#252D46]">
+                <div className="mt-3 border-t border-[#F3E3D6] pt-2 space-y-1.5">
+                  <div className="w-full bg-[#F5EBE2] h-1.5 rounded-full overflow-hidden border border-[#ECD8C8]">
                     <div
-                      className="bg-gradient-to-r from-[#8B5CF6] to-[#3B82F6] h-full rounded-full transition-all duration-500"
+                      className="bg-gradient-to-r from-[#C2410C] to-[#4E1A35] h-full rounded-full transition-all duration-500"
                       style={{ width: `${Math.min(100, Math.max(0, metrics?.memoryPercent ?? 0))}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-500 font-mono flex justify-between">
+                  <div className="text-[10px] text-[#7D6963] font-mono flex justify-between">
                     <span>Usage: {metrics?.memoryPercent?.toFixed(1) ?? '0.0'}%</span>
                     <span>Limit: 512 MB</span>
                   </div>
@@ -408,19 +408,19 @@ export const ContainersPage: React.FC = () => {
               </div>
 
               {/* CPU & PIDs */}
-              <div className="p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] flex flex-col justify-between">
+              <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] flex flex-col justify-between">
                 <div>
-                  <span className="text-slate-400 text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-[#5C4B46] text-[11px] font-medium flex items-center gap-1.5 mb-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-[#B45309]" />
                     <span>CPU & Process Threads</span>
                   </span>
-                  <div className="text-white font-mono font-bold text-sm tracking-tight">
+                  <div className="text-[#1F1614] font-mono font-bold text-sm tracking-tight">
                     {metrics?.cpuPercent?.toFixed(1) ?? '0.0'}% • {metrics?.pidsCount ?? 0} PIDs
                   </div>
                 </div>
-                <div className="mt-3 text-[10px] text-slate-500 font-mono flex items-center justify-between border-t border-[#252D46]/60 pt-2">
+                <div className="mt-3 text-[10px] text-[#7D6963] font-mono flex items-center justify-between border-t border-[#F3E3D6] pt-2">
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-600" />
+                    <Clock className="w-3 h-3 text-[#7D6963]" />
                     Uptime: {formatUptime(metrics?.uptimeSeconds)}
                   </span>
                   <span>cgroups v2</span>
@@ -435,12 +435,12 @@ export const ContainersPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Isolation & Container Security */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-            <ShieldCheck className="w-4 h-4 text-[#10B981]" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1614]">
+            <ShieldCheck className="w-4 h-4 text-[#15803D]" />
             <span>Process Isolation & Sandbox</span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            All workload containers run inside rootless Docker namespaces with dropped Linux capabilities (<code className="font-mono text-[#A78BFA]">CAP_DROP ALL</code>), read-only root filesystems where applicable, and dynamic ephemeral port assignments.
+          <p className="text-xs text-[#5C4B46] leading-relaxed">
+            All workload containers run inside rootless Docker namespaces with dropped Linux capabilities (<code className="font-mono text-[#4E1A35] font-semibold">CAP_DROP ALL</code>), read-only root filesystems where applicable, and dynamic ephemeral port assignments.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Badge variant="purple" size="xs">Rootless UID 10001</Badge>
@@ -451,12 +451,12 @@ export const ContainersPage: React.FC = () => {
 
         {/* Dynamic Ingress Routing */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-            <Zap className="w-4 h-4 text-[#F59E0B]" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1614]">
+            <Zap className="w-4 h-4 text-[#B45309]" />
             <span>Dynamic Ingress & Zero-Downtime</span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            When a new deployment succeeds, traffic switches seamlessly from the predecessor container once the readiness probe returns <code className="font-mono text-[#10B981]">HTTP 200</code>. Stale containers are drained with a 30-second graceful grace period.
+          <p className="text-xs text-[#5C4B46] leading-relaxed">
+            When a new deployment succeeds, traffic switches seamlessly from the predecessor container once the readiness probe returns <code className="font-mono text-[#15803D] font-semibold">HTTP 200</code>. Stale containers are drained with a 30-second graceful grace period.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Badge variant="success" size="xs">Zero-Downtime</Badge>
@@ -472,14 +472,14 @@ export const ContainersPage: React.FC = () => {
         onClose={() => setIsLogsOpen(false)}
         title={
           <div className="flex items-center gap-2">
-            <Terminal className="w-4 h-4 text-[#8B5CF6]" />
+            <Terminal className="w-4 h-4 text-[#C2410C]" />
             <span>Docker Engine Container Logs (stdout/stderr)</span>
           </div>
         }
         size="lg"
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+          <div className="flex items-center justify-between text-xs text-[#5C4B46] font-mono">
             <span>Container: {containerId.substring(0, 12)}</span>
             <Button
               variant="ghost"
@@ -492,9 +492,9 @@ export const ContainersPage: React.FC = () => {
             </Button>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#06080F] border border-[#252D46] font-mono text-[11px] text-slate-200 max-h-[400px] overflow-y-auto whitespace-pre-wrap select-text terminal-scanlines">
+          <div className="p-3 rounded-xl bg-[#1B1117] border border-[#4E1A35]/30 font-mono text-[11px] text-[#FDF2E9] max-h-[400px] overflow-y-auto whitespace-pre-wrap select-text terminal-scanlines">
             {isLoadingLogs ? (
-              <div className="py-8 text-center text-slate-500 font-mono">
+              <div className="py-8 text-center text-[#B89CA8] font-mono">
                 Streaming container logs from Docker daemon...
               </div>
             ) : (

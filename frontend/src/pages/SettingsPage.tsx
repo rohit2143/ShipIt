@@ -169,12 +169,12 @@ export const SettingsPage: React.FC = () => {
   if (!activeProject) {
     return (
       <Card className="p-12 text-center space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#171E34] border border-[#252D46] flex items-center justify-center mx-auto text-[#A78BFA] shadow-lg shadow-[#8B5CF6]/5">
+        <div className="w-14 h-14 rounded-2xl bg-[#FDF2E9] border border-[#ECD8C8] flex items-center justify-center mx-auto text-[#C2410C] shadow-sm">
           <FolderGit2 className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-white">No Project Selected</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+          <h3 className="text-base font-semibold text-[#1F1614]">No Project Selected</h3>
+          <p className="text-xs text-[#5C4B46] max-w-sm mx-auto mt-1">
             Select or create a project from the top navigation bar to configure its webhooks, build triggers, and deployment settings.
           </p>
         </div>
@@ -188,29 +188,29 @@ export const SettingsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
-              <ShieldCheck className="w-3 h-3 text-[#A78BFA]" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#4E1A35]/10 text-[#4E1A35] border border-[#4E1A35]/20">
+              <ShieldCheck className="w-3 h-3 text-[#C2410C]" />
               Project Settings
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F1614] flex items-center gap-2">
             Configuration & Webhooks
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#5C4B46] mt-1">
             Configure GitHub event ingestion, build hooks, runtime resource allocations, and lifecycle policies.
           </p>
         </div>
 
         {projects.length > 1 && (
-          <div className="flex items-center gap-2 bg-[#111629] border border-[#252D46] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-            <FolderGit2 className="w-4 h-4 text-[#8B5CF6]" />
+          <div className="flex items-center gap-2 bg-white border border-[#ECD8C8] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <FolderGit2 className="w-4 h-4 text-[#C2410C]" />
             <select
               value={activeProject.id}
               onChange={(e) => selectProject(e.target.value)}
-              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-2"
+              className="bg-transparent text-[#1F1614] font-medium focus:outline-none cursor-pointer pr-2"
             >
               {projects.map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#0D1120] text-slate-200">
+                <option key={p.id} value={p.id} className="bg-white text-[#1F1614]">
                   {p.name}
                 </option>
               ))}
@@ -221,9 +221,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* Project Deployment & Branch Configuration Form */}
       <Card>
-        <CardHeader className="border-b border-[#252D46] pb-4">
+        <CardHeader className="border-b border-[#F3E3D6] pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#4E1A35]/10 text-[#4E1A35] border border-[#4E1A35]/20 flex items-center justify-center">
               <GitBranch className="w-4 h-4" />
             </div>
             <div>
@@ -239,7 +239,7 @@ export const SettingsPage: React.FC = () => {
           <form onSubmit={handleSaveProjectSettings} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">
+                <label className="block text-[#433633] font-medium mb-1.5">
                   Deployment Branch
                 </label>
                 <Input
@@ -250,13 +250,13 @@ export const SettingsPage: React.FC = () => {
                   mono={true}
                   required
                 />
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">
+                <p className="text-[11px] text-[#7D6963] mt-1 font-mono">
                   Git branch monitored for push events and deployment executions.
                 </p>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">
+                <label className="block text-[#433633] font-medium mb-1.5">
                   Root Directory
                 </label>
                 <Input
@@ -266,13 +266,13 @@ export const SettingsPage: React.FC = () => {
                   placeholder="/"
                   mono={true}
                 />
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">
+                <p className="text-[11px] text-[#7D6963] mt-1 font-mono">
                   Subfolder containing Dockerfile, pom.xml, or package.json (e.g. backend, frontend, or /).
                 </p>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">
+                <label className="block text-[#433633] font-medium mb-1.5">
                   Allocated Host Port
                 </label>
                 <Input
@@ -281,30 +281,30 @@ export const SettingsPage: React.FC = () => {
                   disabled={true}
                   mono={true}
                 />
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">
+                <p className="text-[11px] text-[#7D6963] mt-1 font-mono">
                   Collision-free host port managed by Module 7.
                 </p>
               </div>
             </div>
 
             <div className="pt-1">
-              <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#080B14] border border-[#252D46] cursor-pointer hover:border-slate-600 transition-colors">
+              <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] cursor-pointer hover:border-[#C2410C]/40 transition-colors">
                 <input 
                   type="checkbox" 
                   checked={autoDeployEnabled}
                   onChange={(e) => setAutoDeployEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded accent-[#8B5CF6] cursor-pointer" 
+                  className="w-4 h-4 mt-0.5 rounded accent-[#C2410C] cursor-pointer" 
                 />
                 <div className="space-y-0.5">
-                  <div className="font-semibold text-white flex items-center gap-2">
+                  <div className="font-semibold text-[#1F1614] flex items-center gap-2">
                     <span>Automatic Push-to-Deploy</span>
                     <Badge variant={autoDeployEnabled ? 'success' : 'neutral'} size="xs">
                       {autoDeployEnabled ? 'ENABLED' : 'PAUSED'}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#5C4B46]">
                     Trigger an automated build and container rollout whenever a commit is pushed to branch{' '}
-                    <code className="font-mono bg-[#111629] px-1.5 py-0.5 rounded border border-[#252D46] text-[#A78BFA]">
+                    <code className="font-mono bg-[#F5EBE2] px-1.5 py-0.5 rounded border border-[#ECD8C8] text-[#4E1A35]">
                       {deploymentBranch || 'main'}
                     </code>.
                   </p>
@@ -328,9 +328,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* GitHub App Connections Management */}
       <Card>
-        <CardHeader className="border-b border-[#252D46] pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <CardHeader className="border-b border-[#F3E3D6] pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/30 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] flex items-center justify-center">
               <FolderGit2 className="w-4 h-4" />
             </div>
             <div>
@@ -345,7 +345,7 @@ export const SettingsPage: React.FC = () => {
             onClick={handleInstallGitHubApp}
             variant="secondary"
             size="sm"
-            leftIcon={<Plus className="w-3.5 h-3.5 text-[#3B82F6]" />}
+            leftIcon={<Plus className="w-3.5 h-3.5 text-[#C2410C]" />}
           >
             Connect Organization
           </Button>
@@ -353,12 +353,12 @@ export const SettingsPage: React.FC = () => {
 
         <CardContent className="p-5 text-xs">
           {isLoadingConnections ? (
-            <div className="py-6 text-center text-slate-500 font-mono">
+            <div className="py-6 text-center text-[#7D6963] font-mono">
               Loading GitHub installations...
             </div>
           ) : connections.length === 0 ? (
-            <div className="p-6 text-center space-y-2 bg-[#080B14] rounded-xl border border-[#252D46]">
-              <p className="text-slate-400">No GitHub App installations connected to your account.</p>
+            <div className="p-6 text-center space-y-2 bg-[#FFF8F2] rounded-xl border border-[#ECD8C8]">
+              <p className="text-[#5C4B46]">No GitHub App installations connected to your account.</p>
               <Button
                 onClick={handleInstallGitHubApp}
                 variant="primary"
@@ -369,22 +369,22 @@ export const SettingsPage: React.FC = () => {
               </Button>
             </div>
           ) : (
-            <div className="divide-y divide-[#252D46]/60">
+            <div className="divide-y divide-[#F3E3D6]">
               {connections.map((conn) => (
                 <div key={conn.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <img 
                       src={conn.avatarUrl} 
                       alt={conn.accountLogin} 
-                      className="w-8 h-8 rounded-full border border-[#252D46]" 
+                      className="w-8 h-8 rounded-full border border-[#ECD8C8]" 
                     />
                     <div>
-                      <div className="font-semibold text-white flex items-center gap-2">
+                      <div className="font-semibold text-[#1F1614] flex items-center gap-2">
                         <span>{conn.accountLogin}</span>
                         <Badge variant="purple" size="xs">{conn.accountType}</Badge>
                         {conn.verified && <Badge variant="success" size="xs">Verified</Badge>}
                       </div>
-                      <p className="text-[11px] text-slate-500 font-mono">
+                      <p className="text-[11px] text-[#7D6963] font-mono">
                         Installation ID: {conn.installationId} • Connected: {new Date(conn.createdAt).toLocaleDateString()}
                       </p>
                     </div>
@@ -407,9 +407,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* GitHub Webhook Ingress Section */}
       <Card>
-        <CardHeader className="border-b border-[#252D46] pb-4">
+        <CardHeader className="border-b border-[#F3E3D6] pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
@@ -424,7 +424,7 @@ export const SettingsPage: React.FC = () => {
         <CardContent className="p-5 space-y-4 text-xs">
           {/* Webhook Ingress URL */}
           <div>
-            <label className="block text-slate-300 font-medium mb-1.5">
+            <label className="block text-[#433633] font-medium mb-1.5">
               Webhook Ingress URL
             </label>
             <div className="flex items-center gap-2">
@@ -432,25 +432,25 @@ export const SettingsPage: React.FC = () => {
                 type="text" 
                 readOnly 
                 value={webhookUrl} 
-                className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-[#252D46] bg-[#080B14] text-slate-200 select-all focus:outline-none focus:border-[#8B5CF6]" 
+                className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-[#ECD8C8] bg-[#FFF8F2] text-[#1F1614] select-all focus:outline-none focus:border-[#C2410C]" 
               />
               <Button
                 onClick={handleCopyWebhook}
                 variant="secondary"
                 size="sm"
-                leftIcon={copiedWebhook ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                leftIcon={copiedWebhook ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5 text-[#5C4B46]" />}
               >
                 {copiedWebhook ? 'Copied' : 'Copy'}
               </Button>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Configure this payload URL under your GitHub repository&apos;s Settings &gt; Webhooks with content type <code className="font-mono text-slate-400">application/json</code>.
+            <p className="text-[11px] text-[#7D6963] mt-1">
+              Configure this payload URL under your GitHub repository&apos;s Settings &gt; Webhooks with content type <code className="font-mono text-[#433633]">application/json</code>.
             </p>
           </div>
 
           {/* HMAC Secret */}
           <div>
-            <label className="block text-slate-300 font-medium mb-1.5">
+            <label className="block text-[#433633] font-medium mb-1.5">
               HMAC-SHA256 Webhook Secret
             </label>
             <div className="flex items-center gap-2">
@@ -459,12 +459,12 @@ export const SettingsPage: React.FC = () => {
                   type={showSecret ? 'text' : 'password'} 
                   readOnly 
                   value={webhookSecret} 
-                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-[#252D46] bg-[#080B14] text-slate-200 select-all pr-10 focus:outline-none focus:border-[#8B5CF6]" 
+                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-[#ECD8C8] bg-[#FFF8F2] text-[#1F1614] select-all pr-10 focus:outline-none focus:border-[#C2410C]" 
                 />
                 <button
                   type="button"
                   onClick={() => setShowSecret(!showSecret)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7D6963] hover:text-[#1F1614] transition-colors cursor-pointer"
                   title={showSecret ? 'Mask secret' : 'Reveal secret'}
                 >
                   {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -475,33 +475,33 @@ export const SettingsPage: React.FC = () => {
                 onClick={handleCopySecret}
                 variant="secondary"
                 size="sm"
-                leftIcon={copiedSecret ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                leftIcon={copiedSecret ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5 text-[#5C4B46]" />}
               >
                 {copiedSecret ? 'Copied' : 'Copy'}
               </Button>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Used to verify the <code className="font-mono text-slate-400">X-Hub-Signature-256</code> header sent on each GitHub push payload.
+            <p className="text-[11px] text-[#7D6963] mt-1">
+              Used to verify the <code className="font-mono text-[#433633]">X-Hub-Signature-256</code> header sent on each GitHub push payload.
             </p>
           </div>
         </CardContent>
       </Card>
 
       {/* Danger Zone */}
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-5 space-y-4">
-        <div className="flex items-center gap-2.5 pb-3 border-b border-rose-500/20 text-rose-400">
+      <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 space-y-4">
+        <div className="flex items-center gap-2.5 pb-3 border-b border-[#FECACA] text-[#B91C1C]">
           <AlertTriangle className="w-5 h-5 shrink-0" />
           <div>
-            <h3 className="font-bold text-sm text-white">Danger Zone</h3>
-            <p className="text-xs text-rose-300/80">Irreversible project removal and resource deallocation.</p>
+            <h3 className="font-bold text-sm text-[#991B1B]">Danger Zone</h3>
+            <p className="text-xs text-[#B91C1C]/90">Irreversible project removal and resource deallocation.</p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
           <div className="space-y-1 max-w-lg">
-            <h4 className="font-semibold text-white">Delete this project</h4>
-            <p className="text-slate-400 leading-relaxed text-[11px]">
-              Once deleted, all deployment logs, Docker containers, images, and encrypted environment variables associated with <strong className="text-white">{activeProject.name}</strong> will be permanently purged.
+            <h4 className="font-semibold text-[#1F1614]">Delete this project</h4>
+            <p className="text-[#5C4B46] leading-relaxed text-[11px]">
+              Once deleted, all deployment logs, Docker containers, images, and encrypted environment variables associated with <strong className="text-[#1F1614]">{activeProject.name}</strong> will be permanently purged.
             </p>
           </div>
 

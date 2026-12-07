@@ -47,17 +47,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const icons = {
-    success: <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />,
-    error: <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />,
-    warning: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />,
-    info: <Info className="w-4 h-4 text-cyan-400 shrink-0" />,
+    success: <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />,
+    error: <AlertOctagon className="w-4 h-4 text-[#DC2626] shrink-0" />,
+    warning: <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />,
+    info: <Info className="w-4 h-4 text-[#C2410C] shrink-0" />,
   };
 
   const borders = {
-    success: 'border-emerald-500/30 shadow-[0_4px_20px_rgba(16,185,129,0.15)]',
-    error: 'border-rose-500/30 shadow-[0_4px_20px_rgba(239,68,68,0.15)]',
-    warning: 'border-amber-500/30 shadow-[0_4px_20px_rgba(245,158,11,0.15)]',
-    info: 'border-cyan-500/30 shadow-[0_4px_20px_rgba(6,182,212,0.15)]',
+    success: 'border-[#BBF7D0] shadow-[0_8px_24px_rgba(22,163,74,0.12)]',
+    error: 'border-[#FECACA] shadow-[0_8px_24px_rgba(220,38,38,0.12)]',
+    warning: 'border-[#FDE68A] shadow-[0_8px_24px_rgba(217,119,6,0.12)]',
+    info: 'border-[#E8C5B0] shadow-[0_8px_24px_rgba(194,65,12,0.12)]',
   };
 
   return (
@@ -72,7 +72,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         {toasts.map((item) => (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start justify-between gap-3 p-3.5 rounded-xl bg-[#111629]/95 backdrop-blur-md border text-xs text-slate-100 transition-all duration-200 transform translate-y-0 ${
+            className={`pointer-events-auto flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white/95 backdrop-blur-md border text-xs text-[#1F1614] transition-all duration-200 transform translate-y-0 ${
               borders[item.type]
             }`}
           >
@@ -82,7 +82,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             </div>
             <button
               onClick={() => removeToast(item.id)}
-              className="text-slate-500 hover:text-slate-300 transition-colors p-0.5 cursor-pointer -mr-1 -mt-0.5"
+              className="text-[#7D6963] hover:text-[#1F1614] transition-colors p-0.5 cursor-pointer -mr-1 -mt-0.5"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />

@@ -58,7 +58,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       title: 'Overview & Projects',
       subtitle: 'View all projects and global metrics',
-      icon: <LayoutDashboard className="w-4 h-4 text-purple-400" />,
+      icon: <LayoutDashboard className="w-4 h-4 text-[#C2410C]" />,
       onSelect: () => {
         navigate('/');
         onClose();
@@ -69,7 +69,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       title: 'Deployments & Live Streaming',
       subtitle: 'Inspect deployment history and real-time build logs',
-      icon: <Terminal className="w-4 h-4 text-blue-400" />,
+      icon: <Terminal className="w-4 h-4 text-[#2563EB]" />,
       onSelect: () => {
         navigate('/deployments');
         onClose();
@@ -80,7 +80,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       title: 'Containers & Telemetry',
       subtitle: 'Inspect container ports, lifecycle, and health probes',
-      icon: <Server className="w-4 h-4 text-cyan-400" />,
+      icon: <Server className="w-4 h-4 text-[#0284C7]" />,
       onSelect: () => {
         navigate('/containers');
         onClose();
@@ -91,7 +91,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       title: 'Environment Variables & Secrets',
       subtitle: 'Manage AES-256-GCM encrypted configuration',
-      icon: <KeyRound className="w-4 h-4 text-indigo-400" />,
+      icon: <KeyRound className="w-4 h-4 text-[#4E1A35]" />,
       onSelect: () => {
         navigate('/env-vars');
         onClose();
@@ -102,7 +102,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Navigation',
       title: 'Project Settings & Webhooks',
       subtitle: 'Configure automated push webhooks and general settings',
-      icon: <Settings className="w-4 h-4 text-slate-400" />,
+      icon: <Settings className="w-4 h-4 text-[#7D6963]" />,
       onSelect: () => {
         navigate('/settings');
         onClose();
@@ -115,7 +115,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Projects' as const,
       title: p.name,
       subtitle: p.repositoryFullName || 'Local project',
-      icon: <FolderGit2 className={`w-4 h-4 ${activeProject?.id === p.id ? 'text-emerald-400' : 'text-slate-400'}`} />,
+      icon: <FolderGit2 className={`w-4 h-4 ${activeProject?.id === p.id ? 'text-[#16A34A]' : 'text-[#7D6963]'}`} />,
       onSelect: () => {
         selectProject(p.id);
         toast.info(`Switched active project to "${p.name}"`);
@@ -129,7 +129,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Actions',
       title: 'Add Environment Variable',
       subtitle: 'Inject a new secret or configuration variable',
-      icon: <Plus className="w-4 h-4 text-purple-400" />,
+      icon: <Plus className="w-4 h-4 text-[#C2410C]" />,
       onSelect: () => {
         navigate('/env-vars');
         onClose();
@@ -140,7 +140,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Actions',
       title: 'Stream Live Deployment Logs',
       subtitle: 'Connect to real-time server-sent event log stream',
-      icon: <ExternalLink className="w-4 h-4 text-blue-400" />,
+      icon: <ExternalLink className="w-4 h-4 text-[#2563EB]" />,
       onSelect: () => {
         navigate('/deployments');
         onClose();
@@ -151,7 +151,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: 'Actions',
       title: 'Sign Out',
       subtitle: 'Clear tokens and return to login',
-      icon: <LogOut className="w-4 h-4 text-rose-400" />,
+      icon: <LogOut className="w-4 h-4 text-[#DC2626]" />,
       onSelect: () => {
         logout();
         onClose();
@@ -204,19 +204,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#080B14]/85 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-[#2B0F1D]/45 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Palette Container */}
       <div
-        className="relative w-full max-w-xl rounded-2xl bg-[#111629] border border-[#252D46] shadow-[0_25px_60px_rgba(8,11,20,0.9),0_0_35px_rgba(139,92,246,0.15)] overflow-hidden z-10 flex flex-col"
+        className="relative w-full max-w-xl rounded-2xl bg-white border border-[#ECD8C8] shadow-[0_25px_60px_rgba(78,26,53,0.2)] overflow-hidden z-10 flex flex-col"
         onKeyDown={handleKeyDown}
       >
         {/* Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-[#252D46] bg-[#0D1120]/60">
-          <Search className="w-4 h-4 text-purple-400 mr-3 shrink-0" />
+        <div className="flex items-center px-4 py-3.5 border-b border-[#F3E3D6] bg-[#FFF8F2]">
+          <Search className="w-4 h-4 text-[#C2410C] mr-3 shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -226,23 +226,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            className="w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="w-full bg-transparent text-sm text-[#1F1614] placeholder:text-[#A38F88] focus:outline-none"
           />
-          <kbd className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#171E34] text-slate-400 border border-[#252D46]">
+          <kbd className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-white text-[#7D6963] border border-[#ECD8C8]">
             ESC
           </kbd>
         </div>
 
         {/* Results List */}
-        <div className="max-h-80 overflow-y-auto p-2 divide-y divide-[#252D46]/40">
+        <div className="max-h-80 overflow-y-auto p-2 divide-y divide-[#F3E3D6]">
           {filteredItems.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">
+            <div className="p-8 text-center text-xs text-[#7D6963]">
               No matching commands or projects found.
             </div>
           ) : (
             Object.entries(groupedItems).map(([category, catItems]) => (
               <div key={category} className="py-1.5 first:pt-0 last:pb-0">
-                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-purple-400/80 font-mono">
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9A3412] font-mono">
                   {category}
                 </div>
                 <div className="space-y-0.5">
@@ -258,26 +258,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                         onMouseEnter={() => setSelectedIndex(currentIndex)}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left ${
                           isSelected
-                            ? 'bg-gradient-to-r from-purple-900/40 to-indigo-900/20 text-slate-100 border border-purple-500/30'
-                            : 'text-slate-300 hover:bg-[#171E34]/60 border border-transparent'
+                            ? 'bg-[#FDF2E9] text-[#1F1614] border border-[#E8C5B0]'
+                            : 'text-[#433633] hover:bg-[#FFF8F2] border border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className={`p-1.5 rounded-md ${isSelected ? 'bg-purple-500/20' : 'bg-[#171E34]'}`}>
+                          <div className={`p-1.5 rounded-md ${isSelected ? 'bg-[#C2410C]/12' : 'bg-[#FDF2E9]'}`}>
                             {item.icon}
                           </div>
                           <div className="truncate">
-                            <div className="font-medium text-slate-200 truncate">{item.title}</div>
+                            <div className="font-medium text-[#1F1614] truncate">{item.title}</div>
                             {item.subtitle && (
-                              <div className="text-[11px] text-slate-500 truncate">{item.subtitle}</div>
+                              <div className="text-[11px] text-[#7D6963] truncate">{item.subtitle}</div>
                             )}
                           </div>
                         </div>
 
                         {isSelected && (
-                          <div className="text-[10px] font-mono text-purple-400 flex items-center gap-1 shrink-0 pl-2">
+                          <div className="text-[10px] font-mono text-[#C2410C] flex items-center gap-1 shrink-0 pl-2">
                             <span>Select</span>
-                            <kbd className="px-1.5 py-0.5 rounded bg-[#171E34] border border-purple-500/30">↵</kbd>
+                            <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E8C5B0]">↵</kbd>
                           </div>
                         )}
                       </button>
@@ -290,13 +290,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2 border-t border-[#252D46] bg-[#0D1120]/40 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+        <div className="px-4 py-2 border-t border-[#F3E3D6] bg-[#FFF8F2] flex items-center justify-between text-[11px] text-[#7D6963] font-mono">
           <div className="flex items-center gap-3">
             <span>↑↓ Navigate</span>
             <span>↵ Open</span>
             <span>ESC Close</span>
           </div>
-          <div className="flex items-center gap-1 text-purple-400/80">
+          <div className="flex items-center gap-1 text-[#9A3412]">
             <Command className="w-3 h-3" />
             <span>ShipIt Command</span>
           </div>

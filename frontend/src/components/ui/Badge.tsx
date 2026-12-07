@@ -19,23 +19,23 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }) => {
   const variants = {
-    success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-    purple: 'bg-purple-500/10 text-purple-300 border-purple-500/30',
-    blue: 'bg-blue-500/10 text-blue-400 border-blue-500/25',
-    cyan: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25',
-    warning: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-    danger: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-    neutral: 'bg-slate-800/80 text-slate-300 border-[#252D46]',
+    success: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    purple: 'bg-[#FDF2E9] text-[#9A3412] border-[#E8C5B0]',
+    blue: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
+    cyan: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
+    warning: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
+    danger: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+    neutral: 'bg-[#F5EBE2] text-[#5C4B46] border-[#E5D3C5]',
   };
 
   const dotColors = {
-    success: 'bg-emerald-400',
-    purple: 'bg-purple-400 shadow-[0_0_8px_rgba(167,139,250,0.8)]',
-    blue: 'bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]',
-    cyan: 'bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)]',
-    warning: 'bg-amber-400',
-    danger: 'bg-rose-400',
-    neutral: 'bg-slate-400',
+    success: 'bg-[#16A34A]',
+    purple: 'bg-[#C2410C]',
+    blue: 'bg-[#2563EB]',
+    cyan: 'bg-[#0284C7]',
+    warning: 'bg-[#D97706]',
+    danger: 'bg-[#DC2626]',
+    neutral: 'bg-[#7D6963]',
   };
 
   const sizes = {

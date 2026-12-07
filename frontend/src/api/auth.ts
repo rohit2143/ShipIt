@@ -30,24 +30,30 @@ export const authApi = {
   },
 
   getGitHubAuthUrl: async (): Promise<string> => {
+    const redirectUri = window.location.origin + '/auth/callback/github';
+    let backendErrorMessage: string | null = null;
     try {
       const response = await apiClient.get<{ success: boolean; data: { url: string } }>(
-        '/auth/oauth/github/url'
+        '/auth/oauth/github/url',
+        { params: { redirectUri } }
       );
       if (response.data?.data?.url) {
         return response.data.data.url;
       }
-    } catch {
-      // Endpoint might not exist on older backend builds, fallback to frontend config
+    } catch (err: unknown) {
+      const maybeResponse = (err as { response?: { data?: { message?: string } } })?.response;
+      if (maybeResponse?.data?.message) {
+        backendErrorMessage = maybeResponse.data.message;
+      }
     }
 
     const clientId = import.meta.env.VITE_GITHUB_CLIENT_ID;
     if (!clientId) {
       throw new Error(
-        'GitHub OAuth client ID is not configured. Set VITE_GITHUB_CLIENT_ID in your frontend .env file or use email authentication.'
+        backendErrorMessage ||
+          'GitHub OAuth is not configured. Set GITHUB_OAUTH_CLIENT_ID & GITHUB_OAUTH_CLIENT_SECRET on the backend (and optionally VITE_GITHUB_CLIENT_ID in frontend .env).'
       );
     }
-    const redirectUri = window.location.origin + '/auth/callback/github';
     return `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(
       redirectUri
     )}&scope=read:user,user:email`;

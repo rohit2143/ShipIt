@@ -35,10 +35,10 @@ export const GoogleOAuthButton: React.FC<GoogleOAuthButtonProps> = ({
       type="button"
       onClick={handleClick}
       disabled={isLoading}
-      className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-100 text-xs font-semibold border border-slate-700/80 hover:border-slate-600 shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]"
+      className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg bg-white hover:bg-[#FFF8F2] text-[#1F1614] text-xs font-semibold border border-[#ECD8C8] hover:border-[#DDBEA8] shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]"
     >
       {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+        <Loader2 className="w-4 h-4 animate-spin text-[#7D6963]" />
       ) : (
         <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
           <path

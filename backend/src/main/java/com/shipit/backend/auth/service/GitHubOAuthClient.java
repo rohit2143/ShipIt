@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.Map;
@@ -24,8 +25,38 @@ public class GitHubOAuthClient {
         this.restClient = RestClient.builder().build();
     }
 
+    public String getAuthorizeUrl(String redirectUri) {
+        OAuthProperties.GitHub githubConfig = oAuthProperties.getGithub();
+        if (githubConfig.getClientId() == null || githubConfig.getClientId().isBlank()) {
+            throw new BadRequestException(
+                    "GitHub OAuth is not configured on the server. Set GITHUB_OAUTH_CLIENT_ID.",
+                    "GITHUB_OAUTH_NOT_CONFIGURED"
+            );
+        }
+
+        String resolvedRedirectUri = (redirectUri != null && !redirectUri.isBlank())
+                ? redirectUri
+                : githubConfig.getRedirectUri();
+
+        return UriComponentsBuilder.fromUriString("https://github.com/login/oauth/authorize")
+                .queryParam("client_id", githubConfig.getClientId())
+                .queryParam("redirect_uri", resolvedRedirectUri)
+                .queryParam("scope", "read:user,user:email")
+                .build()
+                .encode()
+                .toUriString();
+    }
+
     public String exchangeCodeForAccessToken(String code, String redirectUri) {
         OAuthProperties.GitHub githubConfig = oAuthProperties.getGithub();
+
+        if (githubConfig.getClientId() == null || githubConfig.getClientId().isBlank()
+                || githubConfig.getClientSecret() == null || githubConfig.getClientSecret().isBlank()) {
+            throw new BadRequestException(
+                    "GitHub OAuth is not configured on the server. Set GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET.",
+                    "GITHUB_OAUTH_NOT_CONFIGURED"
+            );
+        }
 
         Map<String, String> payload = Map.of(
                 "client_id", githubConfig.getClientId(),

@@ -71,42 +71,42 @@ export const GoogleCallbackPage: React.FC = () => {
   }, [searchParams, loginWithGoogle, navigate]);
 
   return (
-    <div className="min-h-screen bg-[#080B14] text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans antialiased relative overflow-hidden">
+    <div className="min-h-screen bg-[#FDF2E9] text-[#1F1614] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans antialiased relative overflow-hidden">
       {/* Ambient Lighting Orbs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-grid-pattern opacity-30" />
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-grid-pattern opacity-40" />
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-32 left-1/3 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[140px]" />
+        <div className="absolute -top-32 left-1/3 w-[500px] h-[500px] bg-[#FDBA74]/20 rounded-full blur-[140px]" />
+        <div className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-[#4E1A35]/8 rounded-full blur-[140px]" />
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
         {/* Brand Header */}
         <div className="flex items-center justify-center gap-3 mb-2">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-700 via-purple-600 to-indigo-500 text-white flex items-center justify-center font-bold text-lg shadow-[0_0_24px_-3px_rgba(139,92,246,0.6)] border border-purple-400/30">
-            <Rocket className="w-5 h-5 text-purple-100" />
+          <div className="w-11 h-11 rounded-2xl bg-[#4E1A35] text-white flex items-center justify-center font-bold text-lg shadow-[0_8px_20px_-4px_rgba(78,26,53,0.35)] border border-[#67294A]">
+            <Rocket className="w-5 h-5 text-[#FB923C]" />
           </div>
-          <span className="font-bold tracking-tight text-2xl text-white font-mono">ShipIt</span>
+          <span className="font-bold tracking-tight text-2xl text-[#1F1614] font-mono">ShipIt</span>
         </div>
-        <h2 className="text-center text-xs text-slate-400 font-mono tracking-wide">
+        <h2 className="text-center text-xs text-[#7D6963] font-mono tracking-wide">
           GOOGLE OAUTH IDENTITY EXCHANGE
         </h2>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0 relative z-10">
-        <div className="bg-[#111629] border border-[#252D46] py-8 px-6 shadow-2xl rounded-2xl sm:px-10 space-y-6 text-center backdrop-blur-xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent" />
+        <div className="bg-white border border-[#ECD8C8] py-8 px-6 shadow-[0_16px_40px_-12px_rgba(78,26,53,0.12)] rounded-2xl sm:px-10 space-y-6 text-center relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#4E1A35] via-[#C2410C] to-[#4E1A35]" />
           
           {error ? (
             <div className="space-y-5">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center mx-auto shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center mx-auto shadow-inner">
                 <AlertCircle className="w-6 h-6" />
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-[#1F1614]">
                   Authentication Failed
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed font-mono">
+                <p className="text-xs text-[#7D6963] leading-relaxed font-mono">
                   {error}
                 </p>
               </div>
@@ -128,8 +128,8 @@ export const GoogleCallbackPage: React.FC = () => {
             <div className="space-y-5 py-4">
               {/* Google Animated Icon */}
               <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full bg-blue-500/20 animate-ping opacity-60" />
-                <div className="relative w-14 h-14 rounded-2xl bg-[#080B14] border border-[#252D46] flex items-center justify-center shadow-lg">
+                <div className="absolute inset-0 rounded-full bg-[#C2410C]/15 animate-ping opacity-60" />
+                <div className="relative w-14 h-14 rounded-2xl bg-[#FFF8F2] border border-[#ECD8C8] flex items-center justify-center shadow-sm">
                   <svg className="w-7 h-7" viewBox="0 0 24 24">
                     <path
                       fill="#4285F4"
@@ -152,11 +152,11 @@ export const GoogleCallbackPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <h3 className="text-sm font-semibold text-white flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
+                <h3 className="text-sm font-semibold text-[#1F1614] flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />
                   <span>Signing In</span>
                 </h3>
-                <p className="text-xs text-slate-400 font-mono">
+                <p className="text-xs text-[#7D6963] font-mono">
                   {statusMessage}
                 </p>
               </div>
