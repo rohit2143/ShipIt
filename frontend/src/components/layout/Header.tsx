@@ -8,6 +8,7 @@ interface HeaderProps {
   isSidebarCollapsed?: boolean;
   onToggleSidebarCollapse?: () => void;
   onDeployTrigger?: () => void;
+  isDeploying?: boolean;
   onOpenCommandPalette?: () => void;
   onMobileMenuToggle?: () => void;
 }
@@ -17,6 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   isSidebarCollapsed = false,
   onToggleSidebarCollapse,
   onDeployTrigger,
+  isDeploying = false,
   onOpenCommandPalette,
   onMobileMenuToggle,
 }) => {
@@ -112,9 +114,10 @@ export const Header: React.FC<HeaderProps> = ({
           size="sm"
           onClick={onDeployTrigger}
           disabled={!activeProject}
-          leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
+          isLoading={isDeploying}
+          leftIcon={!isDeploying ? <Play className="w-3.5 h-3.5 fill-current" /> : undefined}
         >
-          <span>Deploy</span>
+          <span>{isDeploying ? 'Deploying...' : 'Deploy'}</span>
         </Button>
       </div>
     </header>

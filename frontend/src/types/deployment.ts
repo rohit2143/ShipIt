@@ -78,6 +78,48 @@ export interface RollbackHistoryEntry {
   completedAt?: string;
 }
 
+export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+
+export type FailureCategory =
+  | 'LOOPBACK_BIND_OR_PORT_MISMATCH'
+  | 'HEALTH_CHECK_TIMEOUT'
+  | 'DATABASE_CONNECTIVITY'
+  | 'MISSING_ENV_VAR'
+  | 'MAVEN_BUILD_FAILURE'
+  | 'NODE_BUILD_FAILURE'
+  | 'DOCKER_BUILD_FAILURE'
+  | 'PROJECT_DETECTION_FAILURE'
+  | 'GIT_CLONE_FAILURE'
+  | 'CONTAINER_OOM_OR_CRASH'
+  | 'NONE'
+  | 'UNKNOWN_FAILURE';
+
+export interface DiagnosisEvidence {
+  sequenceNumber: number;
+  stage?: string;
+  source?: string;
+  line: string;
+  timestamp?: string;
+}
+
+export interface DeploymentDiagnosis {
+  deploymentId: string;
+  deploymentStatus: DeploymentStatus;
+  failureDetected: boolean;
+  category: FailureCategory;
+  confidence: ConfidenceLevel;
+  failureStage?: string;
+  title: string;
+  summary: string;
+  confirmedFacts: string[];
+  likelyCauses: string[];
+  possibleExplanations: string[];
+  suggestedFixes: string[];
+  evidence: DiagnosisEvidence[];
+  analyzedLogLines: number;
+  analyzedAt?: string;
+}
+
 export interface DeploymentLogEntry {
   id?: string;
   deploymentId?: string;

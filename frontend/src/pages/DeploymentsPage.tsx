@@ -19,9 +19,15 @@ import {
   Copy,
   Check,
   RotateCcw,
-  SkipForward
+  SkipForward,
+  Stethoscope,
+  AlertTriangle,
+  Wrench,
+  Lightbulb,
+  HelpCircle
 } from 'lucide-react';
 import axios from 'axios';
+import { useLocation } from 'react-router-dom';
 import { useProjects } from '../context/ProjectContext';
 import { deploymentsApi } from '../api/deployments';
 import type {
@@ -30,7 +36,280 @@ import type {
   DeploymentStatus,
   RollbackCandidate,
   RollbackHistoryEntry,
+  DeploymentDiagnosis,
+  ConfidenceLevel,
 } from '../types/deployment';
+
+const confidenceBadgeStyles: Record<ConfidenceLevel, string> = {
+  HIGH: 'bg-[#166534]/10 text-[#166534] border-[#166534]/25',
+  MEDIUM: 'bg-[#C2410C]/10 text-[#C2410C] border-[#C2410C]/25',
+  LOW: 'bg-[#4E1A35]/10 text-[#4E1A35] border-[#4E1A35]/20',
+};
+
+const formatDoctorLabel = (value?: string): string => {
+  if (!value) return 'UNKNOWN';
+  return value.replace(/_/g, ' ');
+};
+
+const DeploymentDoctorPanel: React.FC<{ deployment: Deployment }> = ({ deployment }) => {
+  const [diagnosis, setDiagnosis] = useState<DeploymentDiagnosis | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDiagnosis = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await deploymentsApi.getDeploymentDiagnosis(deployment.id);
+      setDiagnosis(result);
+    } catch {
+      setError('Unable to run Deployment Doctor analysis right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [deployment.id]);
+
+  useEffect(() => {
+    if (deployment.status === 'FAILED') {
+      fetchDiagnosis();
+    } else {
+      setDiagnosis(null);
+      setError(null);
+    }
+  }, [deployment.id, deployment.status, fetchDiagnosis]);
+
+  return (
+    <div className="bg-white rounded-2xl border border-[#ECD8C8] shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="px-5 py-4 bg-[#FFF8F2] border-b border-[#ECD8C8] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#4E1A35] text-white flex items-center justify-center shadow-sm">
+            <Stethoscope className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-sm font-bold text-[#1F1614] tracking-tight">
+                Deployment Doctor
+              </h3>
+              {diagnosis && (
+                <>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                      confidenceBadgeStyles[diagnosis.confidence]
+                    }`}
+                  >
+                    {diagnosis.confidence} CONFIDENCE
+                  </span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FDF2E9] text-[#5C4B46] border border-[#ECD8C8]">
+                    {formatDoctorLabel(diagnosis.category)}
+                  </span>
+                  {diagnosis.failureStage && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#C2410C]/10 text-[#C2410C] border border-[#C2410C]/20">
+                      Stage: {formatDoctorLabel(diagnosis.failureStage)}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <p className="text-xs text-[#7D6963] mt-0.5">
+              Deterministic log diagnosis separating confirmed evidence from likely causes
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchDiagnosis}
+          disabled={isLoading}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-[#4E1A35] border border-[#ECD8C8] hover:bg-[#FDF2E9] disabled:opacity-60 transition-colors cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          {isLoading ? 'Analyzing...' : 'Re-analyze'}
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="p-5 space-y-5">
+        {isLoading && !diagnosis && (
+          <div className="flex items-center gap-2.5 text-sm text-[#5C4B46] py-4">
+            <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />
+            <span>Inspecting persisted deployment logs for failure signatures...</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-xl border border-[#C2410C]/25 bg-[#FFF8F2] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#C2410C]">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchDiagnosis}
+              className="text-xs font-semibold text-[#4E1A35] hover:underline cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {diagnosis && (
+          <>
+            {/* Summary Banner */}
+            <div className="rounded-xl bg-[#FDF2E9] border border-[#ECD8C8] p-4">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <h4 className="text-sm font-bold text-[#1F1614]">{diagnosis.title}</h4>
+                  <p className="text-xs text-[#5C4B46] mt-1 leading-relaxed">
+                    {diagnosis.summary}
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-[#7D6963] bg-white px-2.5 py-1 rounded-md border border-[#ECD8C8] shrink-0">
+                  {diagnosis.analyzedLogLines} log lines inspected
+                </span>
+              </div>
+            </div>
+
+            {/* Confirmed Facts & Verbatim Evidence */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Confirmed Facts */}
+              <div className="rounded-xl border border-[#ECD8C8] bg-white p-4 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#4E1A35]" />
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-[#4E1A35]">
+                    Confirmed Facts
+                  </h5>
+                </div>
+                {diagnosis.confirmedFacts.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {diagnosis.confirmedFacts.map((fact, idx) => (
+                      <li key={idx} className="text-xs text-[#1F1614] flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4E1A35] mt-1.5 shrink-0" />
+                        <span className="leading-relaxed">{fact}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#7D6963]">
+                    No specific confirmed facts recorded.
+                  </p>
+                )}
+              </div>
+
+              {/* Likely Causes & Possible Explanations */}
+              <div className="rounded-xl border border-[#ECD8C8] bg-white p-4 space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#C2410C]" />
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-[#C2410C]">
+                      Likely Causes
+                    </h5>
+                  </div>
+                  {diagnosis.likelyCauses.length > 0 ? (
+                    <ul className="space-y-1.5">
+                      {diagnosis.likelyCauses.map((cause, idx) => (
+                        <li key={idx} className="text-xs text-[#1F1614] flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />
+                          <span className="leading-relaxed">{cause}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-[#7D6963]">
+                      No high-confidence root cause signature matched the logs.
+                    </p>
+                  )}
+                </div>
+
+                {diagnosis.possibleExplanations.length > 0 && (
+                  <div className="pt-2.5 border-t border-[#ECD8C8]/70 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <HelpCircle className="w-3.5 h-3.5 text-[#7D6963]" />
+                      <h6 className="text-[11px] font-bold uppercase tracking-wider text-[#5C4B46]">
+                        Possible Explanations
+                      </h6>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {diagnosis.possibleExplanations.map((item, idx) => (
+                        <li key={idx} className="text-xs text-[#5C4B46] flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#7D6963] mt-1.5 shrink-0" />
+                          <span className="leading-relaxed">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Verbatim Log Evidence */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <TerminalIcon className="w-4 h-4 text-[#4E1A35]" />
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-[#4E1A35]">
+                    Verbatim Log Evidence
+                  </h5>
+                </div>
+                <span className="text-[11px] text-[#7D6963]">
+                  Exact lines from persisted logs
+                </span>
+              </div>
+
+              {diagnosis.evidence.length > 0 ? (
+                <div className="rounded-xl border border-[#4E1A35]/30 bg-[#1A1015] text-[#F5EBE2] p-3 font-mono text-xs space-y-1.5 max-h-48 overflow-y-auto">
+                  {diagnosis.evidence.map((ev, idx) => (
+                    <div key={`${ev.sequenceNumber}-${idx}`} className="flex items-start gap-2 leading-relaxed">
+                      <span className="text-[#C2410C] shrink-0 select-none">
+                        #{ev.sequenceNumber}
+                      </span>
+                      {ev.stage && (
+                        <span className="text-[#D8B4C6] shrink-0 select-none">
+                          [{ev.stage}]
+                        </span>
+                      )}
+                      <span className="break-all text-[#F5EBE2]">{ev.line}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#ECD8C8] bg-[#FFF8F2] px-3.5 py-2.5 text-xs text-[#7D6963]">
+                  No specific error signature lines were captured in persisted logs. Check the full terminal log stream below for context.
+                </div>
+              )}
+            </div>
+
+            {/* Suggested Fixes */}
+            {diagnosis.suggestedFixes.length > 0 && (
+              <div className="rounded-xl border border-[#ECD8C8] bg-[#FFF8F2] p-4 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#C2410C]" />
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-[#1F1614]">
+                    Suggested Fixes
+                  </h5>
+                </div>
+                <ol className="space-y-2">
+                  {diagnosis.suggestedFixes.map((fix, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-xs text-[#1F1614]">
+                      <span className="w-5 h-5 rounded-md bg-white border border-[#ECD8C8] text-[#4E1A35] font-bold flex items-center justify-center shrink-0 text-[11px]">
+                        {idx + 1}
+                      </span>
+                      <span className="leading-relaxed pt-0.5">{fix}</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-[#7D6963]">
+                  <Lightbulb className="w-3.5 h-3.5 text-[#C2410C] shrink-0" />
+                  <span>After applying a fix or updating environment variables, trigger a new deployment to verify.</span>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -147,6 +426,7 @@ const StagePipelineBar: React.FC<{ deployment: Deployment; compact?: boolean }> 
 export const DeploymentsPage: React.FC = () => {
   const { activeProject, projects, selectProject } = useProjects();
   const toast = useToast();
+  const location = useLocation();
 
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [selectedDeployment, setSelectedDeployment] = useState<Deployment | null>(null);
@@ -222,6 +502,18 @@ export const DeploymentsPage: React.FC = () => {
     loadRollbackData(activeProject.id);
   }, [activeProject?.id, loadRollbackData]);
 
+  // 1b. Pick up a deployment triggered from the global Header button
+  useEffect(() => {
+    const state = location.state as { triggeredDeployment?: Deployment } | null;
+    const triggered = state?.triggeredDeployment;
+    if (!triggered || !activeProject || triggered.projectId !== activeProject.id) return;
+
+    setDeployments((prev) =>
+      prev.some((d) => d.id === triggered.id) ? prev : [triggered, ...prev]
+    );
+    setSelectedDeployment(triggered);
+  }, [location.key, location.state, activeProject?.id]);
+
   // 2. Stream logs or load historical logs for the selected deployment
   useEffect(() => {
     if (!selectedDeployment) {
@@ -230,14 +522,22 @@ export const DeploymentsPage: React.FC = () => {
       return;
     }
 
+    let isCancelled = false;
+    const mergeLogEntries = (existing: DeploymentLogEntry[], incoming: DeploymentLogEntry[]) => {
+      const bySeq = new Map<number, DeploymentLogEntry>();
+      for (const item of existing) bySeq.set(item.sequenceNumber, item);
+      for (const item of incoming) bySeq.set(item.sequenceNumber, item);
+      return Array.from(bySeq.values()).sort((a, b) => a.sequenceNumber - b.sequenceNumber);
+    };
+
     setLogs([]);
     setSseState('CONNECTING');
 
-    // First load initial historical logs
-    deploymentsApi.getHistoricalLogs(selectedDeployment.id)
-      .then((res) => {
-        if (res.logs && res.logs.length > 0) {
-          setLogs(res.logs);
+    // Load all persisted historical log pages (handles deployments with >100 lines)
+    deploymentsApi.getAllHistoricalLogs(selectedDeployment.id)
+      .then((allLogs) => {
+        if (!isCancelled && allLogs.length > 0) {
+          setLogs((prev) => mergeLogEntries(prev, allLogs));
         }
       })
       .catch(() => {});
@@ -245,7 +545,9 @@ export const DeploymentsPage: React.FC = () => {
     // If terminal state, we are done
     if (['SUCCESS', 'FAILED', 'CANCELLED'].includes(selectedDeployment.status)) {
       setSseState('COMPLETED');
-      return;
+      return () => {
+        isCancelled = true;
+      };
     }
 
     // Subscribe to live SSE stream
@@ -254,12 +556,7 @@ export const DeploymentsPage: React.FC = () => {
         setSseState('CONNECTED');
       },
       onLog: (newLog) => {
-        setLogs((prev) => {
-          if (prev.some((l) => l.sequenceNumber === newLog.sequenceNumber)) {
-            return prev;
-          }
-          return [...prev, newLog];
-        });
+        setLogs((prev) => mergeLogEntries(prev, [newLog]));
       },
       onStatus: (newStatus) => {
         setSelectedDeployment((prev) => prev ? { ...prev, status: newStatus as DeploymentStatus } : prev);
@@ -283,6 +580,7 @@ export const DeploymentsPage: React.FC = () => {
     });
 
     return () => {
+      isCancelled = true;
       unsubscribe();
     };
   }, [selectedDeployment?.id]);
@@ -609,6 +907,11 @@ export const DeploymentsPage: React.FC = () => {
               {/* 6-Stage Stepper */}
               <StagePipelineBar deployment={selectedDeployment} />
             </Card>
+          )}
+
+          {/* Module 11: Deterministic Deployment Doctor */}
+          {selectedDeployment && selectedDeployment.status === 'FAILED' && (
+            <DeploymentDoctorPanel deployment={selectedDeployment} />
           )}
 
           {/* Terminal Log Stream Window */}

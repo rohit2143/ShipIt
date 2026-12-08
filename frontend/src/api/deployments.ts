@@ -3,7 +3,8 @@ import type {
   Deployment, 
   DeploymentLogEntry,
   RollbackCandidate,
-  RollbackHistoryEntry
+  RollbackHistoryEntry,
+  DeploymentDiagnosis
 } from '../types/deployment';
 
 export interface PageResponse<T> {
@@ -93,21 +94,60 @@ export const deploymentsApi = {
     return response.data.data;
   },
 
-  // Get historical logs
+  // Get deterministic Deployment Doctor root-cause diagnosis
+  getDeploymentDiagnosis: async (id: string): Promise<DeploymentDiagnosis> => {
+    const response = await apiClient.get<{ success: boolean; data: DeploymentDiagnosis }>(
+      `/deployments/${id}/diagnosis`
+    );
+    return response.data.data;
+  },
+
+  // Get historical logs (single page)
   getHistoricalLogs: async (
     id: string, 
     stage?: string, 
-    since?: number
+    since?: number,
+    page = 0,
+    size = 500
   ): Promise<{ logs: DeploymentLogEntry[]; totalLines: number; hasMore: boolean }> => {
     const params = new URLSearchParams();
     if (stage) params.append('stage', stage);
     if (since !== undefined) params.append('since', since.toString());
-    const query = params.toString() ? `?${params.toString()}` : '';
+    params.append('page', page.toString());
+    params.append('size', size.toString());
+    const query = `?${params.toString()}`;
     const response = await apiClient.get<{ 
       success: boolean; 
       data: { logs: DeploymentLogEntry[]; totalLines: number; hasMore: boolean } 
     }>(`/deployments/${id}/logs/history${query}`);
     return response.data.data;
+  },
+
+  // Fetch all persisted historical log pages for a deployment
+  getAllHistoricalLogs: async (
+    id: string,
+    stage?: string
+  ): Promise<DeploymentLogEntry[]> => {
+    const collected: DeploymentLogEntry[] = [];
+    const seenSeq = new Set<number>();
+    let page = 0;
+    const maxPages = 20; // up to 10,000 log lines
+
+    while (page < maxPages) {
+      const res = await deploymentsApi.getHistoricalLogs(id, stage, undefined, page, 500);
+      for (const entry of res.logs || []) {
+        if (!seenSeq.has(entry.sequenceNumber)) {
+          seenSeq.add(entry.sequenceNumber);
+          collected.push(entry);
+        }
+      }
+      if (!res.hasMore || !res.logs || res.logs.length === 0) {
+        break;
+      }
+      page += 1;
+    }
+
+    return collected.sort((a, b) => a.sequenceNumber - b.sequenceNumber);
   },
 
   // Download raw log URL
