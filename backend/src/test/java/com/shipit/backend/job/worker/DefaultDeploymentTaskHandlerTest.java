@@ -28,6 +28,7 @@ import com.shipit.backend.log.service.DeploymentLogService;
 import com.shipit.backend.project.entity.Project;
 import com.shipit.backend.project.service.ProjectEnvironmentVariableService;
 import com.shipit.backend.rollback.service.RollbackService;
+import com.shipit.backend.routing.service.ReverseProxyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -106,6 +107,9 @@ class DefaultDeploymentTaskHandlerTest {
 
     @Mock
     private RollbackService rollbackService;
+
+    @Mock
+    private ReverseProxyService reverseProxyService;
 
     @InjectMocks
     private DefaultDeploymentTaskHandler taskHandler;

@@ -8,6 +8,7 @@ import com.shipit.backend.container.model.ContainerInfo;
 import com.shipit.backend.container.model.ContainerStatus;
 import com.shipit.backend.deployment.entity.Deployment;
 import com.shipit.backend.deployment.repository.DeploymentRepository;
+import com.shipit.backend.routing.service.ReverseProxyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class ContainerManagementService {
     private final DeploymentRepository deploymentRepository;
     private final DockerContainerService dockerContainerService;
     private final ContainerProperties containerProperties;
+    private final ReverseProxyService reverseProxyService;
 
     @Transactional(readOnly = true)
     public ContainerInfo inspectDeploymentContainer(UUID userId, UUID deploymentId) {
@@ -49,7 +51,7 @@ public class ContainerManagementService {
         return info;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ContainerInfo restartDeploymentContainer(UUID userId, UUID deploymentId) {
         log.info("Restarting container for deployment id: {} user: {}", deploymentId, userId);
         Deployment deployment = getDeploymentForUser(userId, deploymentId);
@@ -59,10 +61,19 @@ public class ContainerManagementService {
         }
 
         dockerContainerService.restartContainer(deployment.getContainerId(), containerProperties.getStopTimeoutSeconds());
-        return inspectDeploymentContainer(userId, deploymentId);
+        ContainerInfo info = inspectDeploymentContainer(userId, deploymentId);
+        if (reverseProxyService != null && deployment.getProject() != null) {
+            try {
+                Integer hostPort = info.getHostPort() > 0 ? info.getHostPort() : deployment.getContainerPort();
+                reverseProxyService.activateProjectRoute(deployment.getProject().getId(), deployment, hostPort);
+            } catch (Exception ex) {
+                log.warn("Failed to re-activate reverse proxy route after restart: {}", ex.getMessage());
+            }
+        }
+        return info;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ContainerInfo stopDeploymentContainer(UUID userId, UUID deploymentId) {
         log.info("Stopping container for deployment id: {} user: {}", deploymentId, userId);
         Deployment deployment = getDeploymentForUser(userId, deploymentId);
@@ -72,6 +83,13 @@ public class ContainerManagementService {
         }
 
         dockerContainerService.stopContainer(deployment.getContainerId(), containerProperties.getStopTimeoutSeconds());
+        if (reverseProxyService != null && deployment.getProject() != null) {
+            try {
+                reverseProxyService.deactivateProjectRoute(deployment.getProject().getId());
+            } catch (Exception ex) {
+                log.warn("Failed to deactivate reverse proxy route after stop: {}", ex.getMessage());
+            }
+        }
         return inspectDeploymentContainer(userId, deploymentId);
     }
 

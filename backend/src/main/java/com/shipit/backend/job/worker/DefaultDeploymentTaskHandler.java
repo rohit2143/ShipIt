@@ -30,6 +30,8 @@ import com.shipit.backend.log.service.DeploymentLogService;
 import com.shipit.backend.project.entity.Project;
 import com.shipit.backend.project.service.ProjectEnvironmentVariableService;
 import com.shipit.backend.rollback.service.RollbackService;
+import com.shipit.backend.routing.dto.AppRouteResponse;
+import com.shipit.backend.routing.service.ReverseProxyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -65,6 +67,7 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
     private final ContainerProperties containerProperties;
     private final DeploymentLogService deploymentLogService;
     private final RollbackService rollbackService;
+    private final ReverseProxyService reverseProxyService;
 
     @Override
     public void handleDeployment(DeploymentJob job) {
@@ -270,6 +273,7 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
 
             // Clean up any older active containers for this project
             cleanupPreviousContainers(project, deploymentId);
+            syncReverseProxySafely(project, deployment, allocatedHostPort, logBuffer);
             if (isRollback) {
                 rollbackService.markRollbackSucceeded(deploymentId);
             }
@@ -374,6 +378,23 @@ public class DefaultDeploymentTaskHandler implements DeploymentTaskHandler {
             }
         } catch (Exception e) {
             log.warn("Failed to cleanup previous containers for project {}: {}", project.getId(), e.getMessage());
+        }
+    }
+
+    private void syncReverseProxySafely(Project project, Deployment deployment, Integer allocatedHostPort, BuildLogBuffer logBuffer) {
+        if (reverseProxyService == null || project == null) {
+            return;
+        }
+        try {
+            AppRouteResponse route = reverseProxyService.syncDeploymentRoute(project, deployment, allocatedHostPort);
+            if (route != null && logBuffer != null) {
+                logBuffer.append(LogSource.SYSTEM,
+                        String.format("Reverse proxy active: %s (subdomain: %s -> port %d)",
+                                route.getProxyUrl(), route.getSubdomainUrl(), allocatedHostPort));
+            }
+        } catch (Exception ex) {
+            log.warn("Non-fatal reverse proxy sync failure for deployment {}: {}",
+                    deployment != null ? deployment.getId() : null, ex.getMessage());
         }
     }
 

@@ -445,7 +445,8 @@ export const DeploymentsPage: React.FC = () => {
   const [autoScroll, setAutoScroll] = useState(true);
   const [filterQuery, setFilterQuery] = useState('');
   const [copiedLogs, setCopiedLogs] = useState(false);
-  const terminalEndRef = useRef<HTMLDivElement | null>(null);
+  const terminalContainerRef = useRef<HTMLDivElement | null>(null);
+  const handledNavKeyRef = useRef<string | null>(null);
 
   const loadRollbackData = useCallback(async (projectId: string) => {
     setIsLoadingRollback(true);
@@ -475,44 +476,71 @@ export const DeploymentsPage: React.FC = () => {
       return;
     }
 
+    let isCancelled = false;
+    const state = location.state as { triggeredDeployment?: Deployment } | null;
+    const stateTriggered = state?.triggeredDeployment;
+    const matchingTriggered =
+      stateTriggered && stateTriggered.projectId === activeProject.id ? stateTriggered : null;
+
     const loadDeployments = async () => {
       setIsLoadingDeployments(true);
       try {
         const page = await deploymentsApi.getProjectDeployments(activeProject.id, 0, 30);
-        setDeployments(page.content);
-        if (page.content.length > 0) {
+        if (isCancelled) return;
+        const merged = matchingTriggered && !page.content.some((d) => d.id === matchingTriggered.id)
+          ? [matchingTriggered, ...page.content]
+          : page.content;
+        setDeployments(merged);
+        if (merged.length > 0) {
           setSelectedDeployment((prev) => {
-            if (prev && page.content.some((d) => d.id === prev.id)) {
-              return page.content.find((d) => d.id === prev.id)!;
+            if (matchingTriggered) return matchingTriggered;
+            if (prev && merged.some((d) => d.id === prev.id)) {
+              return merged.find((d) => d.id === prev.id)!;
             }
-            return page.content[0];
+            return merged[0];
           });
         } else {
           setSelectedDeployment(null);
         }
       } catch {
-        setDeployments([]);
-        setSelectedDeployment(null);
+        if (!isCancelled) {
+          setDeployments(matchingTriggered ? [matchingTriggered] : []);
+          setSelectedDeployment(matchingTriggered);
+        }
       } finally {
-        setIsLoadingDeployments(false);
+        if (!isCancelled) {
+          setIsLoadingDeployments(false);
+        }
       }
     };
 
     loadDeployments();
     loadRollbackData(activeProject.id);
+
+    return () => {
+      isCancelled = true;
+    };
   }, [activeProject?.id, loadRollbackData]);
 
-  // 1b. Pick up a deployment triggered from the global Header button
+  // 1b. Pick up a deployment or project selection once per navigation from Header or Overview
   useEffect(() => {
-    const state = location.state as { triggeredDeployment?: Deployment } | null;
-    const triggered = state?.triggeredDeployment;
-    if (!triggered || !activeProject || triggered.projectId !== activeProject.id) return;
+    if (handledNavKeyRef.current === location.key) return;
+    const state = location.state as { triggeredDeployment?: Deployment; selectedProjectId?: string } | null;
+    if (!state?.selectedProjectId && !state?.triggeredDeployment) return;
 
-    setDeployments((prev) =>
-      prev.some((d) => d.id === triggered.id) ? prev : [triggered, ...prev]
-    );
-    setSelectedDeployment(triggered);
-  }, [location.key, location.state, activeProject?.id]);
+    handledNavKeyRef.current = location.key;
+
+    if (state.selectedProjectId && activeProject?.id !== state.selectedProjectId) {
+      selectProject(state.selectedProjectId);
+    }
+    const triggered = state.triggeredDeployment;
+    if (triggered && (!activeProject || triggered.projectId === activeProject.id)) {
+      setDeployments((prev) =>
+        prev.some((d) => d.id === triggered.id) ? prev : [triggered, ...prev]
+      );
+      setSelectedDeployment(triggered);
+    }
+  }, [location.key, location.state, activeProject?.id, selectProject]);
 
   // 2. Stream logs or load historical logs for the selected deployment
   useEffect(() => {
@@ -585,10 +613,11 @@ export const DeploymentsPage: React.FC = () => {
     };
   }, [selectedDeployment?.id]);
 
-  // Auto-scroll terminal
+  // Auto-scroll only within the terminal log container (not the outer page)
   useEffect(() => {
-    if (autoScroll && terminalEndRef.current) {
-      terminalEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const container = terminalContainerRef.current;
+    if (autoScroll && container) {
+      container.scrollTop = container.scrollHeight;
     }
   }, [logs, autoScroll]);
 
@@ -998,7 +1027,10 @@ export const DeploymentsPage: React.FC = () => {
             </div>
 
             {/* Terminal Body */}
-            <div className="p-4 font-mono text-[12px] leading-relaxed overflow-y-auto max-h-[550px] space-y-1 select-text terminal-scanlines">
+            <div
+              ref={terminalContainerRef}
+              className="p-4 font-mono text-[12px] leading-relaxed overflow-y-auto max-h-[550px] space-y-1 select-text terminal-scanlines"
+            >
               {filteredLogs.length === 0 ? (
                 <div className="py-12 text-center text-[#9B7F8E] font-mono text-xs space-y-2">
                   <TerminalIcon className="w-6 h-6 mx-auto text-[#7D606F] opacity-70" />
@@ -1037,7 +1069,6 @@ export const DeploymentsPage: React.FC = () => {
                   </div>
                 ))
               )}
-              <div ref={terminalEndRef} />
             </div>
           </div>
 

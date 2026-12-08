@@ -22,8 +22,10 @@ import {
 import { useProjects } from '../context/ProjectContext';
 import { CreateProjectModal } from '../components/projects/CreateProjectModal';
 import { projectsApi } from '../api/projects';
+import { deploymentsApi } from '../api/deployments';
 import { monitoringApi } from '../api/monitoring';
 import { jobsApi } from '../api/jobs';
+import type { ProjectSummary } from '../types/project';
 import type { JobQueueStatsResponse } from '../types/job';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -40,6 +42,7 @@ export const OverviewPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deployingId, setDeployingId] = useState<string | null>(null);
 
   // Live Metrics & Queue Telemetry
   const [queueStats, setQueueStats] = useState<JobQueueStatsResponse | null>(null);
@@ -68,6 +71,22 @@ export const OverviewPage: React.FC = () => {
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     (p.repositoryFullName && p.repositoryFullName.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const handleDeployProject = async (project: ProjectSummary) => {
+    if (deployingId) return;
+    setDeployingId(project.id);
+    selectProject(project.id);
+    try {
+      const branch = project.deploymentBranch || 'main';
+      const newDeployment = await deploymentsApi.triggerDeployment(project.id, { branch });
+      toast.success(`Deployment queued for ${project.name} (${branch})`);
+      navigate('/deployments', { state: { triggeredDeployment: newDeployment, selectedProjectId: project.id } });
+    } catch {
+      toast.error(`Failed to trigger deployment for ${project.name}.`);
+    } finally {
+      setDeployingId(null);
+    }
+  };
 
   const handleDelete = async (id: string, name: string) => {
     if (!window.confirm(`Are you sure you want to delete project "${name}"? This action cannot be undone.`)) {
@@ -431,14 +450,13 @@ export const OverviewPage: React.FC = () => {
                             <Button
                               variant="secondary"
                               size="sm"
-                              leftIcon={<Rocket className="w-3.5 h-3.5 text-[#C2410C]" />}
-                              onClick={() => {
-                                selectProject(p.id);
-                                navigate('/deployments');
-                              }}
-                              title="Trigger deployment"
+                              isLoading={deployingId === p.id}
+                              disabled={deployingId !== null}
+                              leftIcon={deployingId !== p.id ? <Rocket className="w-3.5 h-3.5 text-[#C2410C]" /> : undefined}
+                              onClick={() => handleDeployProject(p)}
+                              title={`Deploy ${p.name}`}
                             >
-                              Deploy
+                              {deployingId === p.id ? 'Deploying...' : 'Deploy'}
                             </Button>
                             <button
                               disabled={deletingId === p.id}
