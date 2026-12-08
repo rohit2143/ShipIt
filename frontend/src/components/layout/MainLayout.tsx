@@ -1,18 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CommandPalette } from '../navigation/CommandPalette';
 import { useProjects } from '../../context/ProjectContext';
+import { useToast } from '../../context/ToastContext';
+import { deploymentsApi } from '../../api/deployments';
 
 export const MainLayout: React.FC = () => {
   const { activeProject } = useProjects();
+  const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isHeaderDeploying, setIsHeaderDeploying] = useState(false);
+
+  const handleHeaderDeploy = useCallback(async () => {
+    if (!activeProject || isHeaderDeploying) return;
+    setIsHeaderDeploying(true);
+    try {
+      const branch = activeProject.deploymentBranch || 'main';
+      const newDeployment = await deploymentsApi.triggerDeployment(activeProject.id, { branch });
+      toast.success(`Deployment queued for ${activeProject.name} (${branch})`);
+      navigate('/deployments', { state: { triggeredDeployment: newDeployment } });
+    } catch {
+      toast.error('Failed to trigger deployment. Please ensure a worker is available.');
+    } finally {
+      setIsHeaderDeploying(false);
+    }
+  }, [activeProject, isHeaderDeploying, navigate, toast]);
 
   // Global Ctrl + K listener
   useEffect(() => {
@@ -73,11 +92,8 @@ export const MainLayout: React.FC = () => {
           currentPageTitle={getPageTitle(location.pathname)}
           isSidebarCollapsed={isCollapsed}
           onToggleSidebarCollapse={() => setIsCollapsed(!isCollapsed)}
-          onDeployTrigger={() => {
-            if (activeProject) {
-              navigate('/deployments');
-            }
-          }}
+          onDeployTrigger={handleHeaderDeploy}
+          isDeploying={isHeaderDeploying}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onMobileMenuToggle={() => setIsMobileOpen(true)}
         />
