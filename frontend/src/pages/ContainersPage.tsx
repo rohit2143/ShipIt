@@ -16,12 +16,19 @@ import {
   Zap,
   Box,
   AlertCircle,
-  FileText
+  FileText,
+  Globe,
+  Copy,
+  Check,
+  Lock,
+  Code2
 } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
 import { monitoringApi } from '../api/monitoring';
 import { containersApi } from '../api/containers';
+import { routesApi } from '../api/routes';
 import type { DeploymentHealthReport } from '../types/monitoring';
+import type { AppRoute } from '../types/route';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -43,6 +50,76 @@ export const ContainersPage: React.FC = () => {
   const [isLogsOpen, setIsLogsOpen] = useState(false);
   const [containerLogs, setContainerLogs] = useState('');
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+
+  // Module 12: Reverse Proxy & Application URL State
+  const [appRoute, setAppRoute] = useState<AppRoute | null>(null);
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+  const [isSavingRoute, setIsSavingRoute] = useState(false);
+  const [isSyncingRoute, setIsSyncingRoute] = useState(false);
+  const [slugInput, setSlugInput] = useState('');
+  const [httpsToggle, setHttpsToggle] = useState(false);
+  const [showNginxConfig, setShowNginxConfig] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<'proxy' | 'subdomain' | 'nginx' | null>(null);
+
+  const fetchRoute = useCallback(async () => {
+    if (!activeProject) return;
+    setIsLoadingRoute(true);
+    try {
+      const route = await routesApi.getProjectRoute(activeProject.id);
+      setAppRoute(route);
+      setSlugInput(route.appIdentifier);
+      setHttpsToggle(route.httpsEnabled);
+    } catch {
+      setAppRoute(null);
+    } finally {
+      setIsLoadingRoute(false);
+    }
+  }, [activeProject?.id]);
+
+  useEffect(() => {
+    fetchRoute();
+  }, [fetchRoute, healthReport?.deploymentId, healthReport?.containerRunning]);
+
+  const handleSaveRoute = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeProject || isSavingRoute) return;
+    setIsSavingRoute(true);
+    try {
+      const updated = await routesApi.updateProjectRoute(activeProject.id, {
+        appIdentifier: slugInput.trim().toLowerCase(),
+        httpsEnabled: httpsToggle,
+      });
+      setAppRoute(updated);
+      setSlugInput(updated.appIdentifier);
+      setHttpsToggle(updated.httpsEnabled);
+      toast.success('Application URL and Nginx configuration updated.');
+    } catch {
+      toast.error('Failed to update application identifier (must be unique lowercase letters, numbers, hyphens).');
+    } finally {
+      setIsSavingRoute(false);
+    }
+  };
+
+  const handleSyncRoute = async () => {
+    if (!activeProject || isSyncingRoute) return;
+    setIsSyncingRoute(true);
+    try {
+      const synced = await routesApi.syncProjectRoute(activeProject.id);
+      setAppRoute(synced);
+      toast.success('Reverse proxy synced to active container port.');
+    } catch {
+      toast.error('Failed to synchronize reverse proxy route.');
+    } finally {
+      setIsSyncingRoute(false);
+    }
+  };
+
+  const handleCopyValue = (key: 'proxy' | 'subdomain' | 'nginx', value?: string) => {
+    if (!value) return;
+    navigator.clipboard.writeText(value);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1800);
+  };
 
   const fetchHealth = useCallback(async (silent = false) => {
     if (!activeProject) return;
@@ -430,6 +507,200 @@ export const ContainersPage: React.FC = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Module 12: Reverse Proxy & Application URLs */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F3E3D6] bg-[#FFF8F2]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#4E1A35] text-white flex items-center justify-center shadow-sm">
+              <Globe className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <CardTitle className="text-sm font-bold text-[#1F1614]">
+                  Application URLs & Reverse Proxy
+                </CardTitle>
+                {appRoute && (
+                  <Badge variant={appRoute.active ? 'success' : 'neutral'} size="xs">
+                    {appRoute.active ? 'ROUTING ACTIVE' : 'ROUTE OFFLINE (503)'}
+                  </Badge>
+                )}
+                {appRoute?.httpsEnabled && (
+                  <Badge variant="purple" size="xs">
+                    HTTPS / TLS READY
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="text-xs text-[#7D6963]">
+                Managed subdomain routing, local gateway proxy, and generated Nginx virtual-host config
+              </CardDescription>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={handleSyncRoute}
+              isLoading={isSyncingRoute}
+              leftIcon={<RefreshCw className={`w-3 h-3 ${isSyncingRoute ? 'animate-spin' : ''}`} />}
+            >
+              Sync Route
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setShowNginxConfig((prev) => !prev)}
+              leftIcon={<Code2 className="w-3.5 h-3.5 text-[#4E1A35]" />}
+            >
+              {showNginxConfig ? 'Hide Nginx Config' : 'Nginx Config'}
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-5 space-y-4">
+          {isLoadingRoute && !appRoute ? (
+            <Skeleton className="h-24 w-full" />
+          ) : appRoute ? (
+            <>
+              {/* URL Summary Tiles */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                {/* Local Gateway Proxy URL */}
+                <div className="p-3.5 rounded-xl bg-[#FDF2E9] border border-[#ECD8C8] space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4E1A35]">
+                    <span>Local Gateway Proxy URL</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyValue('proxy', appRoute.proxyUrl)}
+                      className="text-[#7D6963] hover:text-[#1F1614] cursor-pointer"
+                      title="Copy Gateway URL"
+                    >
+                      {copiedKey === 'proxy' ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-[#1F1614] truncate">{appRoute.proxyUrl}</span>
+                    {appRoute.active && (
+                      <a
+                        href={appRoute.proxyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C2410C] hover:underline shrink-0"
+                      >
+                        Open
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Assigned Subdomain */}
+                <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C4B46]">
+                    <span>Assigned Subdomain</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyValue('subdomain', appRoute.subdomainUrl)}
+                      className="text-[#7D6963] hover:text-[#1F1614] cursor-pointer"
+                      title="Copy Subdomain URL"
+                    >
+                      {copiedKey === 'subdomain' ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <div className="text-xs font-mono text-[#1F1614] truncate flex items-center gap-1.5">
+                    {appRoute.httpsEnabled && <Lock className="w-3 h-3 text-[#4E1A35] shrink-0" />}
+                    <span className="truncate">{appRoute.subdomainUrl}</span>
+                  </div>
+                </div>
+
+                {/* Upstream Port Target */}
+                <div className="p-3.5 rounded-xl bg-[#FFF8F2] border border-[#ECD8C8] space-y-1.5">
+                  <span className="text-[11px] font-semibold text-[#5C4B46] block">
+                    Container Upstream Target
+                  </span>
+                  <div className="text-xs font-mono text-[#1F1614] flex items-center justify-between gap-2">
+                    <span>
+                      {appRoute.targetPort ? `127.0.0.1:${appRoute.targetPort}` : 'Not Mapped'}
+                    </span>
+                    {appRoute.directUrl && appRoute.active && (
+                      <a
+                        href={appRoute.directUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] text-[#7D6963] hover:text-[#C2410C] inline-flex items-center gap-1"
+                      >
+                        Direct
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Subdomain Slug & HTTPS Form */}
+              <form
+                onSubmit={handleSaveRoute}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1"
+              >
+                <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                  <label className="text-xs font-medium text-[#5C4B46] shrink-0">
+                    App Identifier:
+                  </label>
+                  <input
+                    type="text"
+                    value={slugInput}
+                    onChange={(e) => setSlugInput(e.target.value)}
+                    placeholder="my-app"
+                    className="px-3 py-1.5 rounded-lg border border-[#ECD8C8] bg-white text-xs font-mono text-[#1F1614] focus:outline-none focus:border-[#C2410C] min-w-[180px]"
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs text-[#5C4B46] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={httpsToggle}
+                      onChange={(e) => setHttpsToggle(e.target.checked)}
+                      className="rounded border-[#ECD8C8] accent-[#4E1A35]"
+                    />
+                    <span>Enable HTTPS/TLS in Nginx config</span>
+                  </label>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="xs"
+                  isLoading={isSavingRoute}
+                >
+                  Save Route Settings
+                </Button>
+              </form>
+
+              {/* Generated Nginx Server Block */}
+              {showNginxConfig && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#7D6963] font-mono">
+                    <span>{appRoute.nginxConfigPath || `${appRoute.appIdentifier}.conf`}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyValue('nginx', appRoute.nginxConfigPreview)}
+                      className="inline-flex items-center gap-1 text-[#4E1A35] hover:underline cursor-pointer"
+                    >
+                      {copiedKey === 'nginx' ? <Check className="w-3 h-3 text-[#15803D]" /> : <Copy className="w-3 h-3" />}
+                      {copiedKey === 'nginx' ? 'Copied' : 'Copy Config'}
+                    </button>
+                  </div>
+                  <pre className="p-3.5 rounded-xl bg-[#1A1015] border border-[#4E1A35]/30 text-[#F5EBE2] font-mono text-[11px] overflow-x-auto leading-relaxed">
+                    {appRoute.nginxConfigPreview}
+                  </pre>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-[#7D6963]">
+              Reverse proxy metadata unavailable. Ensure backend is running.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Network & Security Architecture Spec */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -56,7 +56,7 @@ public class SecurityConfig {
                                 "/actuator/**",
                                 "/api/v1/auth/**",
                                 "/api/v1/github/webhooks",
-                                "/api/test/**"
+                                "/apps/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

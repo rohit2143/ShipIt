@@ -76,8 +76,8 @@ export const SettingsPage: React.FC = () => {
     fetchConnections();
   }, []);
 
-  const webhookUrl = `${window.location.protocol}//${window.location.hostname}:8080/api/v1/github/webhook`;
-  const webhookSecret = 'whsec_09183491823091820391283';
+  const webhookUrl = `${window.location.origin}/api/v1/github/webhooks`;
+  const webhookSecret = 'Configured via GITHUB_APP_WEBHOOK_SECRET';
 
   const handleCopyWebhook = () => {
     navigator.clipboard.writeText(webhookUrl);

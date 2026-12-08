@@ -9,6 +9,7 @@ import com.shipit.backend.container.model.ContainerStatus;
 import com.shipit.backend.deployment.entity.Deployment;
 import com.shipit.backend.deployment.entity.DeploymentStatus;
 import com.shipit.backend.deployment.repository.DeploymentRepository;
+import com.shipit.backend.routing.service.ReverseProxyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,9 @@ class ContainerManagementServiceTest {
 
     @Mock
     private ContainerProperties containerProperties;
+
+    @Mock
+    private ReverseProxyService reverseProxyService;
 
     @InjectMocks
     private ContainerManagementService managementService;
