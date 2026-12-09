@@ -5,6 +5,7 @@ import com.shipit.backend.common.exception.GlobalExceptionHandler;
 import com.shipit.backend.common.exception.ResourceNotFoundException;
 import com.shipit.backend.deployment.entity.DeploymentStatus;
 import com.shipit.backend.intelligence.dto.DeploymentDiagnosisResponse;
+import com.shipit.backend.intelligence.dto.LlmExplanation;
 import com.shipit.backend.intelligence.model.ConfidenceLevel;
 import com.shipit.backend.intelligence.model.FailureCategory;
 import com.shipit.backend.intelligence.service.DeploymentDoctorService;
@@ -113,6 +114,34 @@ class DeploymentDoctorControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.category").value("LOOPBACK_BIND_OR_PORT_MISMATCH"))
                 .andExpect(jsonPath("$.data.confidence").value("HIGH"));
+    }
+
+    @Test
+    @DisplayName("GET diagnosis with includeAi=true invokes AI-enriched diagnosis")
+    void shouldReturnAiEnrichedDiagnosisWhenRequested() throws Exception {
+        DeploymentDiagnosisResponse response = DeploymentDiagnosisResponse.builder()
+                .deploymentId(deploymentId)
+                .deploymentStatus(DeploymentStatus.FAILED)
+                .failureDetected(true)
+                .category(FailureCategory.MAVEN_BUILD_FAILURE)
+                .confidence(ConfidenceLevel.HIGH)
+                .aiExplanation(LlmExplanation.builder()
+                        .status("GENERATED")
+                        .provider("ollama")
+                        .model("llama3.2")
+                        .narrative("Compilation failed due to a missing symbol.")
+                        .actionableSteps(List.of("Run ./mvnw compile locally."))
+                        .build())
+                .build();
+
+        when(doctorService.diagnoseDeployment(userId, deploymentId, true)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/deployments/{deploymentId}/diagnosis", deploymentId)
+                        .queryParam("includeAi", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.category").value("MAVEN_BUILD_FAILURE"))
+                .andExpect(jsonPath("$.data.aiExplanation.status").value("GENERATED"))
+                .andExpect(jsonPath("$.data.aiExplanation.provider").value("ollama"));
     }
 
     @Test

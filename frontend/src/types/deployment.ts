@@ -102,6 +102,16 @@ export interface DiagnosisEvidence {
   timestamp?: string;
 }
 
+export interface LlmExplanation {
+  status: 'GENERATED' | 'DISABLED' | 'UNAVAILABLE' | string;
+  provider?: string;
+  model?: string;
+  narrative?: string;
+  actionableSteps?: string[];
+  note?: string;
+  generatedAt?: string;
+}
+
 export interface DeploymentDiagnosis {
   deploymentId: string;
   deploymentStatus: DeploymentStatus;
@@ -118,6 +128,7 @@ export interface DeploymentDiagnosis {
   evidence: DiagnosisEvidence[];
   analyzedLogLines: number;
   analyzedAt?: string;
+  aiExplanation?: LlmExplanation;
 }
 
 export interface DeploymentLogEntry {

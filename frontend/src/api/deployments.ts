@@ -95,9 +95,10 @@ export const deploymentsApi = {
   },
 
   // Get deterministic Deployment Doctor root-cause diagnosis
-  getDeploymentDiagnosis: async (id: string): Promise<DeploymentDiagnosis> => {
+  getDeploymentDiagnosis: async (id: string, includeAi = false): Promise<DeploymentDiagnosis> => {
+    const query = includeAi ? '?includeAi=true' : '';
     const response = await apiClient.get<{ success: boolean; data: DeploymentDiagnosis }>(
-      `/deployments/${id}/diagnosis`
+      `/deployments/${id}/diagnosis${query}`
     );
     return response.data.data;
   },

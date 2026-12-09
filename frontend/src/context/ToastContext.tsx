@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { CheckCircle2, AlertOctagon, AlertTriangle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -39,12 +39,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [removeToast]);
 
-  const toast = {
+  const toast = useMemo(() => ({
     success: (msg: string, duration?: number) => addToast(msg, 'success', duration),
     error: (msg: string, duration?: number) => addToast(msg, 'error', duration),
     warning: (msg: string, duration?: number) => addToast(msg, 'warning', duration),
     info: (msg: string, duration?: number) => addToast(msg, 'info', duration),
-  };
+  }), [addToast]);
 
   const icons = {
     success: <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />,

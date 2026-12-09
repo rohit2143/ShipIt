@@ -24,7 +24,8 @@ import {
   AlertTriangle,
   Wrench,
   Lightbulb,
-  HelpCircle
+  HelpCircle,
+  Sparkles
 } from 'lucide-react';
 import axios from 'axios';
 import { useLocation } from 'react-router-dom';
@@ -52,26 +53,49 @@ const formatDoctorLabel = (value?: string): string => {
 };
 
 const DeploymentDoctorPanel: React.FC<{ deployment: Deployment }> = ({ deployment }) => {
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
   const [diagnosis, setDiagnosis] = useState<DeploymentDiagnosis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchDiagnosis = useCallback(async () => {
-    setIsLoading(true);
+  const fetchDiagnosis = useCallback(async (includeAi = false) => {
+    if (includeAi) {
+      setIsLoadingAi(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
     try {
-      const result = await deploymentsApi.getDeploymentDiagnosis(deployment.id);
+      const result = await deploymentsApi.getDeploymentDiagnosis(deployment.id, includeAi);
       setDiagnosis(result);
+      if (includeAi && result.aiExplanation) {
+        if (result.aiExplanation.status === 'GENERATED') {
+          toastRef.current.success('AI explanation generated.');
+        } else {
+          toastRef.current.info(result.aiExplanation.note || 'AI explanation is unavailable right now.');
+        }
+      }
     } catch {
       setError('Unable to run Deployment Doctor analysis right now.');
+      if (includeAi) {
+        toastRef.current.error('Failed to reach Deployment Doctor AI endpoint.');
+      }
     } finally {
-      setIsLoading(false);
+      if (includeAi) {
+        setIsLoadingAi(false);
+      } else {
+        setIsLoading(false);
+      }
     }
   }, [deployment.id]);
 
   useEffect(() => {
     if (deployment.status === 'FAILED') {
-      fetchDiagnosis();
+      fetchDiagnosis(false);
     } else {
       setDiagnosis(null);
       setError(null);
@@ -117,15 +141,27 @@ const DeploymentDoctorPanel: React.FC<{ deployment: Deployment }> = ({ deploymen
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchDiagnosis}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-[#4E1A35] border border-[#ECD8C8] hover:bg-[#FDF2E9] disabled:opacity-60 transition-colors cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          {isLoading ? 'Analyzing...' : 'Re-analyze'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fetchDiagnosis(true)}
+            disabled={isLoading || isLoadingAi}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#4E1A35] text-white hover:bg-[#3B1328] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <Sparkles className={`w-3.5 h-3.5 ${isLoadingAi ? 'animate-pulse' : ''}`} />
+            {isLoadingAi ? 'Generating AI Brief...' : 'Explain with AI'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fetchDiagnosis(false)}
+            disabled={isLoading || isLoadingAi}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-[#4E1A35] border border-[#ECD8C8] hover:bg-[#FDF2E9] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            {isLoading ? 'Analyzing...' : 'Re-analyze'}
+          </button>
+        </div>
       </div>
 
       {/* Body */}
@@ -145,7 +181,7 @@ const DeploymentDoctorPanel: React.FC<{ deployment: Deployment }> = ({ deploymen
             </div>
             <button
               type="button"
-              onClick={fetchDiagnosis}
+              onClick={() => fetchDiagnosis(false)}
               className="text-xs font-semibold text-[#4E1A35] hover:underline cursor-pointer"
             >
               Retry
@@ -169,6 +205,58 @@ const DeploymentDoctorPanel: React.FC<{ deployment: Deployment }> = ({ deploymen
                 </span>
               </div>
             </div>
+
+            {/* Optional AI Explanation Layer (rendered immediately under Summary for visibility) */}
+            {isLoadingAi && (
+              <div className="rounded-xl border border-[#4E1A35]/20 bg-[#FDF2E9]/70 p-4 flex items-center gap-2.5 text-xs text-[#4E1A35]">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Generating AI explanation grounded in deterministic facts and redacted logs...</span>
+              </div>
+            )}
+
+            {!isLoadingAi && diagnosis.aiExplanation && (
+              <div className="rounded-xl border border-[#4E1A35]/25 bg-[#FDF2E9]/85 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#4E1A35]" />
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-[#4E1A35]">
+                      AI Explanation
+                    </h5>
+                  </div>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-[#ECD8C8] text-[#5C4B46]">
+                    {diagnosis.aiExplanation.status}
+                    {diagnosis.aiExplanation.provider ? ` • ${diagnosis.aiExplanation.provider}/${diagnosis.aiExplanation.model || 'default'}` : ''}
+                  </span>
+                </div>
+
+                {diagnosis.aiExplanation.status === 'GENERATED' ? (
+                  <>
+                    {diagnosis.aiExplanation.narrative && (
+                      <p className="text-xs text-[#1F1614] leading-relaxed">
+                        {diagnosis.aiExplanation.narrative}
+                      </p>
+                    )}
+                    {diagnosis.aiExplanation.actionableSteps && diagnosis.aiExplanation.actionableSteps.length > 0 && (
+                      <ul className="space-y-1.5 pt-1">
+                        {diagnosis.aiExplanation.actionableSteps.map((step, idx) => (
+                          <li key={idx} className="text-xs text-[#5C4B46] flex items-start gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#4E1A35] mt-1.5 shrink-0" />
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="text-[11px] text-[#7D6963] pt-0.5">
+                      Grounded in deterministic Deployment Doctor facts and redacted logs.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-[#5C4B46] leading-relaxed">
+                    {diagnosis.aiExplanation.note || 'Optional AI explanation is unavailable; deterministic root-cause facts below remain authoritative.'}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Confirmed Facts & Verbatim Evidence */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
