@@ -33,4 +33,5 @@ public class DeploymentDiagnosisResponse {
     private List<DiagnosisEvidence> evidence;
     private int analyzedLogLines;
     private Instant analyzedAt;
+    private LlmExplanation aiExplanation;
 }

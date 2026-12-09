@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -24,11 +25,14 @@ public class DeploymentDoctorController {
     @GetMapping("/api/v1/deployments/{deploymentId}/diagnosis")
     public ResponseEntity<ApiResponse<DeploymentDiagnosisResponse>> diagnoseDeployment(
             @AuthenticationPrincipal UserPrincipal currentUser,
-            @PathVariable UUID deploymentId
+            @PathVariable UUID deploymentId,
+            @RequestParam(defaultValue = "false") boolean includeAi
     ) {
-        log.debug("Received Deployment Doctor request for deployment {} by user {}",
-                deploymentId, currentUser.getId());
-        DeploymentDiagnosisResponse response = doctorService.diagnoseDeployment(currentUser.getId(), deploymentId);
+        log.debug("Received Deployment Doctor request for deployment {} by user {} (includeAi={})",
+                deploymentId, currentUser.getId(), includeAi);
+        DeploymentDiagnosisResponse response = includeAi
+                ? doctorService.diagnoseDeployment(currentUser.getId(), deploymentId, true)
+                : doctorService.diagnoseDeployment(currentUser.getId(), deploymentId);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }
