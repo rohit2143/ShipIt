@@ -46,6 +46,11 @@ public class ContainerProperties {
     private int healthCheckIntervalSeconds = 2;
 
     /**
+     * Hostname used by HTTP health probes (localhost natively, host.docker.internal inside Compose).
+     */
+    private String healthCheckHost = "localhost";
+
+    /**
      * Default HTTP health check path.
      */
     private String healthCheckPath = "/";

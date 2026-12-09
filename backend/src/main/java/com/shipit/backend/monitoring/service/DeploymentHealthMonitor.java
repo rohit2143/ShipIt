@@ -210,7 +210,11 @@ public class DeploymentHealthMonitor {
      */
     protected ProbeResult probeHttp(int port, String path, int timeoutSeconds) {
         String cleanPath = path.startsWith("/") ? path : "/" + path;
-        String urlString = String.format("http://localhost:%d%s", port, cleanPath);
+        String host = (containerProperties != null && containerProperties.getHealthCheckHost() != null
+                && !containerProperties.getHealthCheckHost().isBlank())
+                ? containerProperties.getHealthCheckHost().trim()
+                : "localhost";
+        String urlString = String.format("http://%s:%d%s", host, port, cleanPath);
 
         HttpURLConnection conn = null;
         try {
