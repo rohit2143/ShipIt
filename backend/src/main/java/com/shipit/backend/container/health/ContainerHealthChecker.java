@@ -72,7 +72,11 @@ public class ContainerHealthChecker {
                 ? (healthPath.startsWith("/") ? healthPath : "/" + healthPath)
                 : containerProperties.getHealthCheckPath();
 
-        String targetUrl = "http://localhost:" + hostPort + path;
+        String host = (containerProperties.getHealthCheckHost() != null
+                && !containerProperties.getHealthCheckHost().isBlank())
+                ? containerProperties.getHealthCheckHost().trim()
+                : "localhost";
+        String targetUrl = "http://" + host + ":" + hostPort + path;
         int timeoutSeconds = Math.max(1, containerProperties.getHealthCheckTimeoutSeconds());
         int intervalSeconds = Math.max(1, containerProperties.getHealthCheckIntervalSeconds());
 
