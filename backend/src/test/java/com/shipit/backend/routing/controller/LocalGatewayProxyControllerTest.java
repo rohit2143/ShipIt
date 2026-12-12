@@ -2,6 +2,7 @@ package com.shipit.backend.routing.controller;
 
 import com.shipit.backend.routing.config.RoutingProperties;
 import com.shipit.backend.routing.entity.AppRoute;
+import com.shipit.backend.routing.proxy.ReverseProxyForwarder;
 import com.shipit.backend.routing.service.ReverseProxyService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +37,8 @@ class LocalGatewayProxyControllerTest {
     void setUp() {
         routingProperties = new RoutingProperties();
         routingProperties.setUpstreamHost("127.0.0.1");
-        LocalGatewayProxyController controller = new LocalGatewayProxyController(reverseProxyService, routingProperties);
+        ReverseProxyForwarder forwarder = new ReverseProxyForwarder(routingProperties);
+        LocalGatewayProxyController controller = new LocalGatewayProxyController(reverseProxyService, forwarder);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -95,6 +97,40 @@ class LocalGatewayProxyControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string("X-ShipIt-App", "chat-app"))
                     .andExpect(content().string("pong:ok=1"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Rewrites root-relative HTML asset URLs under /apps/{id}/ for Vite/React SPAs")
+    void shouldRewriteRootRelativeHtmlAssets() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            server.createContext("/", exchange -> {
+                String html = "<html><head><link rel=\"icon\" href=\"/vite.svg\"><script type=\"module\" src=\"/assets/index.js\"></script></head><body></body></html>";
+                byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "text/html");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            });
+            server.start();
+
+            int port = server.getAddress().getPort();
+            AppRoute live = AppRoute.builder()
+                    .appIdentifier("chat-app")
+                    .subdomain("chat-app.shipit.local")
+                    .targetPort(port)
+                    .active(true)
+                    .build();
+            when(reverseProxyService.resolveByIdentifier("chat-app")).thenReturn(Optional.of(live));
+
+            mockMvc.perform(get("/apps/chat-app/"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/apps/chat-app/vite.svg\"")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("src=\"/apps/chat-app/assets/index.js\"")));
         } finally {
             server.stop(0);
         }
