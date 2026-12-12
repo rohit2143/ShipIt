@@ -48,9 +48,10 @@ public class ReverseProxyService {
         return toResponse(route);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<AppRouteResponse> listUserRoutes(UUID userId) {
-        return appRouteRepository.findAllByUserIdOrderByUpdatedAtDesc(userId).stream()
+        return projectRepository.findAllByUserId(userId).stream()
+                .map(this::ensureRouteForProject)
                 .map(this::toResponse)
                 .toList();
     }

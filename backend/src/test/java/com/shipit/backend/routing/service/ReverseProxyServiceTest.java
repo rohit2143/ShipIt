@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -148,5 +149,28 @@ class ReverseProxyServiceTest {
         assertThat(route.isActive()).isFalse();
         verify(nginxConfigGenerator).writeConfigFile(route);
         verify(appRouteRepository).save(route);
+    }
+
+    @Test
+    @DisplayName("Should ensure routes for all projects owned by user when listing routes")
+    void shouldListAndEnsureRoutesForUserProjects() {
+        AppRoute existingRoute = AppRoute.builder()
+                .id(UUID.randomUUID())
+                .project(project)
+                .appIdentifier("chat-app-backend")
+                .subdomain("chat-app-backend.shipit.local")
+                .targetPort(10001)
+                .active(true)
+                .build();
+
+        when(projectRepository.findAllByUserId(userId)).thenReturn(List.of(project));
+        when(appRouteRepository.findByProjectId(projectId)).thenReturn(Optional.of(existingRoute));
+        when(nginxConfigGenerator.renderServerBlock(existingRoute)).thenReturn("server { listen 80; }");
+
+        List<AppRouteResponse> routes = reverseProxyService.listUserRoutes(userId);
+
+        assertThat(routes).hasSize(1);
+        assertThat(routes.get(0).getTargetPort()).isEqualTo(10001);
+        assertThat(routes.get(0).isActive()).isTrue();
     }
 }

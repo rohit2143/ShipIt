@@ -1,6 +1,8 @@
-import React from 'react';
-import { Play, Activity, Search, Menu, Command, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Play, Activity, Search, Menu, Command, PanelLeftOpen, PanelLeftClose, ExternalLink } from 'lucide-react';
 import { useProjects } from '../../context/ProjectContext';
+import { routesApi } from '../../api/routes';
+import type { AppRoute } from '../../types/route';
 import { Button } from '../ui/Button';
 
 interface HeaderProps {
@@ -24,6 +26,25 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { activeProject } = useProjects();
   const projectName = activeProject?.name || 'All Projects';
+  const [activeRoute, setActiveRoute] = useState<AppRoute | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeProject?.id) {
+      setActiveRoute(null);
+      return;
+    }
+    routesApi.getProjectRoute(activeProject.id)
+      .then((route) => {
+        if (!cancelled) setActiveRoute(route);
+      })
+      .catch(() => {
+        if (!cancelled) setActiveRoute(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProject?.id, currentPageTitle]);
 
   return (
     <header className="border-b border-[#EED9C9] bg-[#FDF2E9]/90 sticky top-0 z-20 px-4 sm:px-6 py-3 flex items-center justify-between backdrop-blur-xl transition-colors">
@@ -100,13 +121,29 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Port Indicator */}
-        {activeProject?.port && (
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#ECD8C8] text-xs font-mono text-[#433633] shadow-xs">
+        {activeRoute?.active && activeRoute.targetPort ? (
+          <a
+            href={activeRoute.proxyUrl || activeRoute.directUrl}
+            target="_blank"
+            rel="noreferrer"
+            title={`Open live app (${activeRoute.proxyUrl})`}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#BBF7D0] hover:border-[#16A34A] text-xs font-mono text-[#15803D] shadow-xs transition-colors"
+          >
             <Activity className="w-3 h-3 text-[#16A34A] animate-pulse" />
-            <span className="text-[#7D6963] text-[11px]">Port:</span>
-            <span className="text-[#C2410C] font-semibold">{activeProject.port}</span>
+            <span className="text-[#5C4B46] text-[11px]">Live:</span>
+            <span className="font-semibold">:{activeRoute.targetPort}</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        ) : activeProject?.port ? (
+          <div
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#ECD8C8] text-xs font-mono text-[#5C4B46] shadow-xs"
+            title="Configured internal container port (no live deployment active)"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#B8A39A]" />
+            <span className="text-[#7D6963] text-[11px]">App Port:</span>
+            <span className="text-[#4E1A35] font-semibold">{activeProject.port}</span>
           </div>
-        )}
+        ) : null}
 
         {/* Deploy Now Button */}
         <Button

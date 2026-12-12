@@ -845,20 +845,31 @@ export const DeploymentsPage: React.FC = () => {
                   <GitBranch className="w-3 h-3 text-[#7D6963]" />
                   <span className="text-[#1F1614] font-medium">{activeProject.deploymentBranch || 'main'}</span>
                 </span>
-                {activeProject.port && (
+                {selectedDeployment?.containerPort ? (
                   <>
                     <span className="text-[#B8A39A]">•</span>
                     <a
-                      href={`http://localhost:${activeProject.port}`}
+                      href={`http://localhost:${selectedDeployment.containerPort}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#1D4ED8] hover:underline flex items-center gap-1 font-mono"
+                      className="text-[#15803D] hover:underline flex items-center gap-1 font-mono"
+                      title="Open live mapped container host port"
                     >
-                      Port: {activeProject.port}
+                      Host Port: {selectedDeployment.containerPort}
                       <ExternalLink className="w-2.5 h-2.5" />
                     </a>
                   </>
-                )}
+                ) : activeProject.port ? (
+                  <>
+                    <span className="text-[#B8A39A]">•</span>
+                    <span
+                      className="text-[#7D6963] font-mono"
+                      title="Configured internal container port"
+                    >
+                      App Port: {activeProject.port}
+                    </span>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>

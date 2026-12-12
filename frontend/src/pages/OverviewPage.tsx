@@ -25,8 +25,10 @@ import { projectsApi } from '../api/projects';
 import { deploymentsApi } from '../api/deployments';
 import { monitoringApi } from '../api/monitoring';
 import { jobsApi } from '../api/jobs';
+import { routesApi } from '../api/routes';
 import type { ProjectSummary } from '../types/project';
 import type { JobQueueStatsResponse } from '../types/job';
+import type { AppRoute } from '../types/route';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -48,6 +50,7 @@ export const OverviewPage: React.FC = () => {
   const [queueStats, setQueueStats] = useState<JobQueueStatsResponse | null>(null);
   const [avgDurationSeconds, setAvgDurationSeconds] = useState<number | null>(null);
   const [successRatePercent, setSuccessRatePercent] = useState<number | null>(null);
+  const [routesByProjectId, setRoutesByProjectId] = useState<Record<string, AppRoute>>({});
 
   useEffect(() => {
     // 1. Fetch Queue Stats
@@ -55,7 +58,18 @@ export const OverviewPage: React.FC = () => {
       .then((res) => setQueueStats(res))
       .catch(() => {});
 
-    // 2. Fetch Aggregated Deployment Metrics for Active or First Project
+    // 2. Fetch active reverse-proxy routes so live container ports/URLs display accurately
+    routesApi.listRoutes()
+      .then((routes) => {
+        const mapped: Record<string, AppRoute> = {};
+        for (const r of routes) {
+          if (r.projectId) mapped[r.projectId] = r;
+        }
+        setRoutesByProjectId(mapped);
+      })
+      .catch(() => {});
+
+    // 3. Fetch Aggregated Deployment Metrics for Active or First Project
     const targetProjectId = activeProject?.id || (projects.length > 0 ? projects[0].id : null);
     if (targetProjectId) {
       monitoringApi.getProjectDeploymentHistory(targetProjectId, 0, 10)
@@ -398,19 +412,34 @@ export const OverviewPage: React.FC = () => {
 
                         {/* Local Endpoint */}
                         <td className="py-3.5 px-4 font-mono">
-                          {p.port ? (
-                            <a
-                              href={`http://localhost:${p.port}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#DBEAFE]/70 text-[#1D4ED8] border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-all font-mono text-[11px]"
-                            >
-                              <span>localhost:{p.port}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ) : (
-                            <span className="text-[#7D6963] font-mono text-[11px]">Unassigned</span>
-                          )}
+                          {(() => {
+                            const route = routesByProjectId[p.id];
+                            if (route?.active && route.targetPort) {
+                              return (
+                                <a
+                                  href={route.proxyUrl || route.directUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title={`Open via ShipIt proxy (${route.proxyUrl})`}
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] hover:border-[#16A34A] transition-all font-mono text-[11px]"
+                                >
+                                  <span>localhost:{route.targetPort}</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              );
+                            }
+                            if (p.port) {
+                              return (
+                                <span
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#F5EBE2] text-[#5C4B46] border border-[#ECD8C8] font-mono text-[11px]"
+                                  title="Configured internal container port (not currently live)"
+                                >
+                                  App Port: {p.port}
+                                </span>
+                              );
+                            }
+                            return <span className="text-[#7D6963] font-mono text-[11px]">Unassigned</span>;
+                          })()}
                         </td>
 
                         {/* Auto-Deploy */}
