@@ -1,0 +1,8 @@
+target
+.env
+.env.*
+secrets
+.idea
+.vscode
+logs
+*.log
