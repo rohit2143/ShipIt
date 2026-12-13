@@ -54,6 +54,12 @@ services:
       ROUTING_UPSTREAM_HOST: host.docker.internal
       ROUTING_NGINX_CONFIG_DIR: /tmp/shipit-nginx
       CONTAINER_HEALTH_CHECK_HOST: host.docker.internal
+      INTELLIGENCE_LLM_ENABLED: ${INTELLIGENCE_LLM_ENABLED:-false}
+      INTELLIGENCE_LLM_AUTO_ENHANCE: ${INTELLIGENCE_LLM_AUTO_ENHANCE:-false}
+      INTELLIGENCE_LLM_PROVIDER: ${INTELLIGENCE_LLM_PROVIDER:-gemini}
+      INTELLIGENCE_LLM_API_URL: ${INTELLIGENCE_LLM_API_URL:-https://generativelanguage.googleapis.com/v1beta/openai/chat/completions}
+      INTELLIGENCE_LLM_MODEL: ${INTELLIGENCE_LLM_MODEL:-gemini-3.5-flash-lite}
+      INTELLIGENCE_LLM_API_KEY: ${INTELLIGENCE_LLM_API_KEY:-}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
